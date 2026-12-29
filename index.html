@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Meme Đối Kháng — Bản Tùy Biến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-s="home">
+
+  <!-- ==================== 1. HOME SCREEN ==================== -->
+  <section id="home" class="scr">
+    <canvas id="homeBg" aria-hidden="true"></canvas>
+
+    <header class="topnav">
+      <button type="button" class="nav-link" data-tab="vs">Dàn meme</button>
+      <button type="button" class="nav-link" data-tab="mapx">Sàn đấu</button>
+      <button type="button" class="nav-link" data-tab="how">Cách đánh</button>
+      <button type="button" class="nav-link nav-mod" data-tab="mod">Xưởng tùy chỉnh</button>
+    </header>
+
+    <div class="hero-stage">
+      <canvas id="heroLeft" class="hero-flank hero-left" width="320" height="360" aria-hidden="true"></canvas>
+      <canvas id="heroRight" class="hero-flank hero-right" width="320" height="360" aria-hidden="true"></canvas>
+
+      <div class="hero-center">
+        <h1 class="game-title" id="gameTitle">MEME<br>ĐỐI KHÁNG</h1>
+        <p class="hero-sub" id="gameSubtitle">19 Võ Sĩ Meme · 4 Sàn Đấu Việt Nam · Tùy Biến Thoải Mái</p>
+
+        <div class="mode-stack">
+          <button type="button" id="bBot" class="btn btn-gold btn-xl">SOLO VỚI MÁY</button>
+          <button type="button" id="bBoss" class="btn btn-gold btn-xl">ĐÁNH BOSS (LEO THÁP)</button>
+
+          <div class="mode-grid">
+            <button type="button" id="bTwo" class="btn btn-cream">2 người 1 phím</button>
+            <button type="button" id="bTrain" class="btn btn-cream">Tập combo</button>
+            <button type="button" id="bTour" class="btn btn-cream">Giải đấu 4 người</button>
+            <button type="button" id="bMod" class="btn btn-cream">Xưởng tùy chỉnh</button>
+          </div>
+
+          <div class="nick-box">
+            <label for="nick">Tên bạn</label>
+            <input id="nick" type="text" maxlength="14" value="Tay mơ 99" autocomplete="off">
+          </div>
+
+          <div class="status-pill" id="homeStats">
+            Kỷ lục Đánh Boss: 0 trùm · Chơi thẳng không cần đăng nhập
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. INFO & CUSTOMIZER TABS ==================== -->
+  <section id="tin" class="scr">
+    <header class="tin-bar">
+      <button type="button" class="btn btn-cream btn-sm" id="bBackInfo">Quay lại</button>
+      <nav class="tin-tabs">
+        <button type="button" class="tab-btn" data-tab="vs">DÀN MEME</button>
+        <button type="button" class="tab-btn" data-tab="mapx">SÀN ĐẤU</button>
+        <button type="button" class="tab-btn" data-tab="how">CÁCH ĐÁNH</button>
+        <button type="button" class="tab-btn" data-tab="mod">XƯỞNG TÙY CHỈNH</button>
+      </nav>
+    </header>
+
+    <!-- Tab: Dàn meme -->
+    <div id="tab-vs" class="tab-pane">
+      <div id="vs" class="roster-encyclopedia"></div>
+    </div>
+
+    <!-- Tab: Sàn đấu -->
+    <div id="tab-mapx" class="tab-pane">
+      <div class="mapx-wrap">
+        <h2 class="sec-heading">4 BÃI CHIẾN TRƯỜNG</h2>
+        <div id="mapx" class="arena-showcase"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Cách đánh -->
+    <div id="tab-how" class="tab-pane pane-red">
+      <div class="how-grid">
+        <div class="how-copy">
+          <h2 class="sec-heading">CÁCH ĐÁNH</h2>
+          <p>Đòn trước vừa trúng là bấm nối phím luôn để kéo combo. Đòn thường hủy sang chiêu riêng hoặc xả nộ được hết.</p>
+          <p>Đấm trúng, ăn hành hay đứng đỡ đều lên thanh nộ. Đầy cây (100%) thì xả tuyệt chiêu, nộ còn dư giữ nguyên qua hiệp sau.</p>
+          <p><strong>Người 1:</strong> đi trái phải <kbd>A</kbd> <kbd>D</kbd>, nhảy <kbd>W</kbd>, ngồi <kbd>S</kbd>, đấm <kbd class="p">J</kbd>, đá <kbd class="k">K</kbd>, nộ <kbd class="x">L</kbd>.</p>
+          <p><strong>Người 2 (chế độ 2 người 1 phím):</strong> phím mũi tên <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>, đánh bằng <kbd class="p">Num1</kbd> / <kbd class="p">U</kbd>, đá <kbd class="k">Num2</kbd> / <kbd class="k">I</kbd>, nộ <kbd class="x">Num3</kbd> / <kbd class="x">O</kbd>.</p>
+          <p>Chơi điện thoại có sẵn cần gạt ảo và nút bấm trên màn hình.</p>
+        </div>
+        <div class="how-moves" id="moves">
+          <div class="mv-row"><span>Combo đấm móc (hất tung)</span><div class="mv-keys"><kbd class="p">J</kbd><kbd class="p">J</kbd><kbd class="p">J</kbd></div></div>
+          <div class="mv-row"><span>Combo đá văng</span><div class="mv-keys"><kbd class="p">J</kbd><kbd class="p">J</kbd><kbd class="k">K</kbd></div></div>
+          <div class="mv-row"><span>Đá rồi quét giò</span><div class="mv-keys"><kbd class="k">K</kbd><kbd class="k">K</kbd></div></div>
+          <div class="mv-row"><span>Đấm móc hất tung (chống nhảy)</span><div class="mv-keys"><kbd>↓</kbd><span>+</span><kbd class="p">J</kbd></div></div>
+          <div class="mv-row"><span>Quét giò (phải ngồi mới đỡ được)</span><div class="mv-keys"><kbd>↓</kbd><span>+</span><kbd class="k">K</kbd></div></div>
+          <div class="mv-row"><span>Chiêu riêng của từng meme</span><div class="mv-keys"><kbd>↓</kbd><kbd>→</kbd><kbd class="p">J</kbd></div></div>
+          <div class="mv-row"><span>Đá bay lao tới</span><div class="mv-keys"><kbd>→</kbd><kbd>→</kbd><kbd class="k">K</kbd></div></div>
+          <div class="mv-row"><span>Lướt tới / Lùi né (có bất tử ngắn)</span><div class="mv-keys"><kbd>→</kbd><kbd>→</kbd><span>/</span><kbd>←</kbd><kbd>←</kbd></div></div>
+          <div class="mv-row"><span>Đỡ đòn (giữ lùi, hoặc ↓+lùi đỡ quét)</span><div class="mv-keys"><kbd>giữ ←</kbd></div></div>
+          <div class="mv-row"><span>Xả tuyệt chiêu (hoặc bấm J+K)</span><div class="mv-keys"><kbd>đầy nộ</kbd><kbd class="x">L</kbd></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Xưởng tùy chỉnh (Mod Studio) -->
+    <div id="tab-mod" class="tab-pane">
+      <div class="mod-wrap">
+        <div class="mod-head">
+          <div>
+            <h2 class="sec-heading">XƯỞNG TÙY CHỈNH NHÂN VẬT &amp; CƠ CHẾ</h2>
+            <p class="mod-note">Chỉnh trực tiếp chỉ số, tên, thoại khịa, gắn ảnh nhân vật riêng hoặc chỉnh luật đánh. Bấm <strong>Lưu áp dụng</strong> để chơi ngay, hoặc <strong>Tải file cấu hình</strong> để ghi đè lên GitHub!</p>
+          </div>
+          <div class="mod-actions">
+            <button type="button" class="btn btn-gold btn-sm" id="btnModSave">Lưu &amp; Áp dụng</button>
+            <button type="button" class="btn btn-cream btn-sm" id="btnModExportChars">Tải characters.js</button>
+            <button type="button" class="btn btn-cream btn-sm" id="btnModExportCfg">Tải config.js</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnModReset">Khôi phục mặc định</button>
+          </div>
+        </div>
+
+        <div class="mod-grid">
+          <div class="mod-card">
+            <h3>1. Chỉnh sửa nhân vật</h3>
+            <label class="field">
+              <span>Chọn nhân vật cần sửa</span>
+              <select id="modCharSel"></select>
+            </label>
+            <div class="mod-preview-row">
+              <canvas id="modCharPreview" width="140" height="140"></canvas>
+              <div class="mod-avatar-controls">
+                <label class="field">
+                  <span>Ảnh đại diện / thân nhân vật riêng (PNG/WebP/JPG)</span>
+                  <input type="file" id="modCharImg" accept="image/*">
+                </label>
+                <button type="button" class="btn btn-cream btn-xs" id="btnModClearImg">Xóa ảnh riêng (dùng vẽ gốc)</button>
+                <small class="hint-text">Mẹo: Nếu đưa lên GitHub, bỏ file ảnh ngang hàng và điền tên file vào ô <code>avatarImage</code> trong <code>characters.js</code>.</small>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Tên hiển thị</span><input type="text" id="modName" maxlength="20"></label>
+              <label class="field"><span>Màu thẻ nền</span><input type="color" id="modColor"></label>
+            </div>
+            <div class="field-row three">
+              <label class="field"><span>Máu (HP)</span><input type="number" id="modHp" min="50" max="500"></label>
+              <label class="field"><span>Tốc độ đi</span><input type="number" id="modSpd" step="0.1" min="1" max="8"></label>
+              <label class="field"><span>Hệ số sát thương</span><input type="number" id="modDmgScale" step="0.05" min="0.5" max="3"></label>
+            </div>
+            <label class="field"><span>Mô tả chiêu ngắn</span><input type="text" id="modTagline"></label>
+            <label class="field"><span>Tên chiêu riêng (↓→J)</span><input type="text" id="modSpName"></label>
+            <label class="field"><span>Tên tuyệt chiêu (L)</span><input type="text" id="modUltName"></label>
+            <label class="field"><span>Câu khịa khi thắng</span><input type="text" id="modTaunt"></label>
+          </div>
+
+          <div class="mod-card">
+            <h3>2. Chỉnh cơ chế chiến đấu toàn cục</h3>
+            <div class="field-row">
+              <label class="field"><span>Tên game ở trang chủ</span><input type="text" id="modTitle"></label>
+              <label class="field"><span>Thời gian mỗi hiệp (giây)</span><input type="number" id="modRoundTime" min="20" max="300"></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Số hiệp thắng (BO)</span><input type="number" id="modRoundsWin" min="1" max="5"></label>
+              <label class="field"><span>Trọng lực nhảy (G)</span><input type="number" id="modGravity" step="0.05" min="0.2" max="1.2"></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Tốc độ tăng Nộ (x)</span><input type="number" id="modRageGain" step="0.1" min="0.5" max="5"></label>
+              <label class="field"><span>Giới hạn tung hứng (Juggle)</span><input type="number" id="modJuggle" min="2" max="15"></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Sát thương toàn game (x)</span><input type="number" id="modGlobalDmg" step="0.1" min="0.5" max="3"></label>
+              <label class="field"><span>Thời gian choáng Hitstop (f)</span><input type="number" id="modHitstop" step="0.1" min="0" max="2"></label>
+            </div>
+            <label class="field checkbox-field">
+              <input type="checkbox" id="modShowHitbox">
+              <span>Luôn hiện khung Hitbox / Hurtbox khi đánh (hợp để cân bằng game)</span>
+            </label>
+            <div class="mod-toast" id="modToast"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. CHARACTER & MAP SELECT ==================== -->
+  <section id="select" class="scr">
+    <header class="sel-header">
+      <button type="button" class="btn btn-cream btn-sm" id="bBackSel">Quay lại</button>
+      <h2 class="sel-title" id="selTitle">CHỌN MEME &amp; MAP</h2>
+      <div class="sel-mode-tag" id="selModeTag">SOLO VỚI MÁY</div>
+    </header>
+
+    <div class="sel-layout">
+      <!-- P1 Panel -->
+      <aside id="p0" class="fighter-panel panel-p1 active">
+        <div class="panel-stage">
+          <canvas id="prev0" width="320" height="360"></canvas>
+        </div>
+        <div class="panel-info">
+          <div class="panel-owner" id="owner0">TAY MƠ 99</div>
+          <div class="panel-desc" id="desc0">Mặt Xanh: quăng gạch, gào khóc ăn vạ</div>
+          <div class="panel-stats" id="stats0"></div>
+          <button type="button" class="btn btn-gold btn-full" id="pick0">Đang chọn</button>
+        </div>
+      </aside>
+
+      <!-- Center Grid -->
+      <main class="sel-center">
+        <div id="charGrid" class="char-grid"></div>
+        <div id="mapGrid" class="map-grid"></div>
+      </main>
+
+      <!-- P2 Panel -->
+      <aside id="p1" class="fighter-panel panel-p2">
+        <div class="panel-stage">
+          <canvas id="prev1" width="320" height="360"></canvas>
+        </div>
+        <div class="panel-info">
+          <div class="panel-owner" id="owner1">MÁY</div>
+          <div class="panel-desc" id="desc1">Anh Đơ: bắn tim, cả làng ra đấm</div>
+          <div class="panel-stats" id="stats1"></div>
+          <button type="button" class="btn btn-cream btn-full" id="pick1">Đổi meme</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="bar" class="sel-bar">
+      <select id="diffSel" class="sel-diff" aria-label="Độ khó máy">
+        <option value="0">Máy gà</option>
+        <option value="1" selected>Máy vừa</option>
+        <option value="2">Máy gắt</option>
+      </select>
+      <button type="button" id="bGo" class="btn btn-gold btn-go">CHIẾN LUÔN!</button>
+    </footer>
+  </section>
+
+  <!-- ==================== 4. BATTLE ARENA ==================== -->
+  <section id="fight" class="scr">
+    <canvas id="c"></canvas>
+
+    <!-- Floating Quick Tools -->
+    <div id="tools" class="fight-tools">
+      <button type="button" class="btn btn-cream btn-xs" id="bExit">Thoát</button>
+      <button type="button" class="btn btn-gold btn-xs" id="bMute" aria-pressed="false">Bật tiếng</button>
+      <button type="button" class="btn btn-cream btn-xs hidden" id="bTrainGuard">Đỡ: Tắt</button>
+      <button type="button" class="btn btn-cream btn-xs hidden" id="bTrainRage">Đầy nộ</button>
+      <button type="button" class="btn btn-cream btn-xs hidden" id="bTrainBox">Hitbox</button>
+    </div>
+
+    <!-- Tournament Bracket Strip -->
+    <div id="tourBanner" class="tour-banner hidden"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="pad" class="touch-pad" aria-hidden="true">
+      <div id="stick" class="pad-stick">
+        <div id="nub" class="pad-nub"></div>
+      </div>
+      <div class="pad-btns">
+        <button type="button" class="pad-btn pad-p" data-k="p">J<small>ĐẤM</small></button>
+        <button type="button" class="pad-btn pad-k" data-k="k">K<small>ĐÁ</small></button>
+        <button type="button" class="pad-btn pad-sp" data-k="sp">SP<small>CHIÊU</small></button>
+        <button type="button" class="pad-btn pad-x" data-k="x">L<small>NỘ</small></button>
+      </div>
+    </div>
+
+    <!-- Victory / End Overlay -->
+    <div id="end" class="end-overlay hidden">
+      <div class="end-content">
+        <h2 class="end-headline" id="endTitle">TAY MƠ 99 THẮNG!</h2>
+        <div class="end-sprite-wrap">
+          <div class="end-quote" id="endQuote">Đánh thế này chán chả buồn khịa.</div>
+          <canvas id="endCanvas" width="380" height="320"></canvas>
+        </div>
+        <div class="end-sub" id="endSub"></div>
+        <div class="end-actions">
+          <button type="button" class="btn btn-gold" id="bRematch">Tái đấu</button>
+          <button type="button" class="btn btn-cream" id="bChange">Đổi meme / map</button>
+          <button type="button" class="btn btn-cream" id="bLobby">Về sảnh</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flat zero-build scripts (work on file:// AND GitHub Pages) -->
+  <script src="config.js"></script>
+  <script src="characters.js"></script>
+  <script src="arenas.js"></script>
+  <script src="audio.js"></script>
+  <script src="engine.js"></script>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
