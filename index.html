@@ -28,7 +28,7 @@
 
       <div class="hero-center">
         <h1 class="game-title" id="gameTitle">MEME<br>ĐỐI KHÁNG</h1>
-        <p class="hero-sub" id="gameSubtitle">19 Võ Sĩ Meme · 4 Sàn Đấu Việt Nam · Tùy Biến Thoải Mái</p>
+        <p class="hero-sub" id="gameSubtitle">22 Võ Sĩ Meme · 4 Sàn Đấu Vẽ Tay · Combo &amp; Chiêu Cực Cháy</p>
 
         <div class="mode-stack">
           <button type="button" id="bBot" class="btn btn-gold btn-xl">SOLO VỚI MÁY</button>
@@ -96,8 +96,9 @@
           <div class="mv-row"><span>Đá rồi quét giò</span><div class="mv-keys"><kbd class="k">K</kbd><kbd class="k">K</kbd></div></div>
           <div class="mv-row"><span>Đấm móc hất tung (chống nhảy)</span><div class="mv-keys"><kbd>↓</kbd><span>+</span><kbd class="p">J</kbd></div></div>
           <div class="mv-row"><span>Quét giò (phải ngồi mới đỡ được)</span><div class="mv-keys"><kbd>↓</kbd><span>+</span><kbd class="k">K</kbd></div></div>
-          <div class="mv-row"><span>Chiêu riêng của từng meme</span><div class="mv-keys"><kbd>↓</kbd><kbd>→</kbd><kbd class="p">J</kbd></div></div>
+          <div class="mv-row"><span>Chiêu riêng bắn xa / độc chiêu (bấm <code>↓→J</code>, vuốt <code>←→J</code> hoặc phím <code>H</code>)</span><div class="mv-keys"><kbd>↓</kbd><kbd>→</kbd><kbd class="p">J</kbd><span>/</span><kbd class="p">H</kbd></div></div>
           <div class="mv-row"><span>Đá bay lao tới</span><div class="mv-keys"><kbd>→</kbd><kbd>→</kbd><kbd class="k">K</kbd></div></div>
+          <div class="mv-row"><span>Hất tung rồi nhảy bồi combo trên không</span><div class="mv-keys"><kbd>↓</kbd><kbd class="p">J</kbd><kbd>W</kbd><kbd class="p">J</kbd><kbd class="k">K</kbd></div></div>
           <div class="mv-row"><span>Lướt tới / Lùi né (có bất tử ngắn)</span><div class="mv-keys"><kbd>→</kbd><kbd>→</kbd><span>/</span><kbd>←</kbd><kbd>←</kbd></div></div>
           <div class="mv-row"><span>Đỡ đòn (giữ lùi, hoặc ↓+lùi đỡ quét)</span><div class="mv-keys"><kbd>giữ ←</kbd></div></div>
           <div class="mv-row"><span>Xả tuyệt chiêu (hoặc bấm J+K)</span><div class="mv-keys"><kbd>đầy nộ</kbd><kbd class="x">L</kbd></div></div>
@@ -132,11 +133,18 @@
               <canvas id="modCharPreview" width="140" height="140"></canvas>
               <div class="mod-avatar-controls">
                 <label class="field">
-                  <span>Ảnh đại diện / thân nhân vật riêng (PNG/WebP/JPG)</span>
+                  <span>Ảnh meme từ Pinterest / máy bạn (PNG/WebP/JPG)</span>
                   <input type="file" id="modCharImg" accept="image/*">
                 </label>
-                <button type="button" class="btn btn-cream btn-xs" id="btnModClearImg">Xóa ảnh riêng (dùng vẽ gốc)</button>
-                <small class="hint-text">Mẹo: Nếu đưa lên GitHub, bỏ file ảnh ngang hàng và điền tên file vào ô <code>avatarImage</code> trong <code>characters.js</code>.</small>
+                <label class="field checkbox-field compact-check">
+                  <input type="checkbox" id="modAutoCut" checked>
+                  <span>Tự động tách nền trắng / nền xanh lá</span>
+                </label>
+                <label class="field checkbox-field compact-check">
+                  <input type="checkbox" id="modIsSheet">
+                  <span>Ảnh này là Sprite Sheet 3x2 (6 tư thế)</span>
+                </label>
+                <button type="button" class="btn btn-cream btn-xs" id="btnModClearImg">Xóa ảnh riêng (dùng sprite gốc)</button>
               </div>
             </div>
             <div class="field-row">

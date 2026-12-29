@@ -1,5 +1,5 @@
 /* ============================================================================
- * app.js — ĐIỀU KHIỂN MÀN HÌNH, CÁC CHẾ ĐỘ CHƠI, CẢM ỨNG & XƯỞNG TÙY CHỈNH
+ * app.js — ĐIỀU KHIỂN MÀN HÌNH, CẢM ỨNG VUỐT & XƯỞNG TÙY CHỈNH (TỰ TÁCH NỀN)
  * ============================================================================ */
 
 (function () {
@@ -8,11 +8,10 @@
   var E = G.Engine;
   var A = G.Audio;
 
-  // --- Trạng thái UI ---
   var state = {
     screen: 'home',
     tab: 'vs',
-    mode: 'bot', // bot | boss | two | train | tour
+    mode: 'bot',
     activeSlot: 0,
     pick: ['xanh', 'do'],
     arena: 'cho',
@@ -31,9 +30,9 @@
     trainBox: false
   };
 
-  // --- Trạng thái bàn phím & cảm ứng ---
   var keys = {};
   var touchIn = { l: false, r: false, u: false, d: false, p: false, k: false, x: false, sp: false };
+  var swipePulse = { l: 0, r: 0, sp: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -50,7 +49,7 @@
     var C = G.CONFIG;
     $('gameTitle').innerHTML = (C.title || 'MEME\nĐỐI KHÁNG').replace(/\n/g, '<br>');
     $('gameSubtitle').textContent = C.subtitle || '';
-    $('homeStats').textContent = 'Kỷ lục Đánh Boss: ' + state.bestBoss + ' trùm · 19 Võ sĩ · Chơi thẳng không cần đăng nhập';
+    $('homeStats').textContent = 'Kỷ lục Đánh Boss: ' + state.bestBoss + ' trùm · ' + G.CHARS.length + ' Võ sĩ · Chơi thẳng không cần đăng nhập';
   }
 
   function getNick() {
@@ -61,12 +60,10 @@
   function setScreen(s) {
     state.screen = s;
     document.body.setAttribute('data-s', s);
-    if (s === 'fight') {
-      resizeFightCanvas();
-    }
+    if (s === 'fight') resizeFightCanvas();
   }
 
-  // ==================== 1. KHỞI TẠO & CHUYỂN TAB ====================
+  // ==================== 1. TAB THÔNG TIN ====================
   function openInfoTab(tab) {
     A.click();
     state.tab = tab;
@@ -91,13 +88,14 @@
       art.style.background = ch.cardColor || '#ffd21f';
 
       var cv = document.createElement('canvas');
-      cv.width = 180; cv.height = 180;
+      cv.width = 200; cv.height = 200;
       var ctx = cv.getContext('2d');
-      R.drawCharacter(ctx, ch, 90, 158, 1, 1.05, 'idle', null, idx * 9);
+      R.drawCharacter(ctx, ch, 100, 186, 1, 0.92, 'idle', null, idx * 9);
 
+      var badgeHtml = ch.isNew ? ' <span class="skill-chip" style="background:#ffd21f">MỚI VN</span>' : '';
       var info = document.createElement('div');
       info.innerHTML =
-        '<h3>' + esc(ch.name) + '</h3>' +
+        '<h3>' + esc(ch.name) + badgeHtml + '</h3>' +
         '<p>' + esc(ch.lore) + '</p>' +
         '<div class="skill-chips">' +
           '<span class="skill-chip">HP ' + ch.hp + '</span>' +
@@ -119,9 +117,8 @@
       var card = document.createElement('div');
       card.className = 'arena-card';
       var cv = document.createElement('canvas');
-      cv.width = 360; cv.height = 450;
-      var ctx = cv.getContext('2d');
-      G.drawArena(ctx, ar.id, 360, 450, 120, 40);
+      cv.width = 400; cv.height = 500;
+      G.drawArena(cv.getContext('2d'), ar.id, 400, 500, 160, 40);
 
       var note = document.createElement('div');
       note.className = 'arena-note';
@@ -154,9 +151,7 @@
     $('selModeTag').textContent = modeNames[mode] || 'SOLO';
     $('diffSel').classList.toggle('hidden', mode !== 'bot' && mode !== 'tour');
 
-    if (mode === 'boss') {
-      state.pick[1] = randomCharId(state.pick[0]);
-    }
+    if (mode === 'boss') state.pick[1] = randomCharId(state.pick[0]);
     buildSelectGrids();
     refreshSelectUI();
     setScreen('select');
@@ -178,15 +173,20 @@
       btn.dataset.cid = ch.id;
 
       var cv = document.createElement('canvas');
-      cv.width = 110; cv.height = 110;
-      var ctx = cv.getContext('2d');
-      R.drawCharacter(ctx, ch, 55, 102, 1, 0.72, 'idle', null, 5);
+      cv.width = 120; cv.height = 120;
+      R.drawCharacter(cv.getContext('2d'), ch, 60, 114, 1, 0.58, 'idle', null, 5);
 
       var nameEl = document.createElement('span');
       nameEl.className = 'tile-name';
       nameEl.textContent = ch.name;
 
       btn.appendChild(cv);
+      if (ch.isNew) {
+        var nb = document.createElement('span');
+        nb.className = 'badge-new';
+        nb.textContent = 'MỚI';
+        btn.appendChild(nb);
+      }
       btn.appendChild(nameEl);
       btn.addEventListener('click', function () {
         A.click();
@@ -197,7 +197,6 @@
       grid.appendChild(btn);
     });
 
-    // Ô Random thứ 20
     var rnd = document.createElement('button');
     rnd.type = 'button';
     rnd.className = 'char-tile tile-rand';
@@ -209,7 +208,6 @@
     });
     grid.appendChild(rnd);
 
-    // Lưới 4 Map + Random
     var mGrid = $('mapGrid');
     mGrid.innerHTML = '';
     G.ARENAS.forEach(function (ar) {
@@ -218,8 +216,8 @@
       btn.className = 'map-tile';
       btn.dataset.aid = ar.id;
       var cv = document.createElement('canvas');
-      cv.width = 160; cv.height = 120;
-      G.drawArena(cv.getContext('2d'), ar.id, 160, 120, 100, 10);
+      cv.width = 180; cv.height = 130;
+      G.drawArena(cv.getContext('2d'), ar.id, 180, 130, 120, 10);
       var sp = document.createElement('span');
       sp.textContent = ar.name;
       btn.appendChild(cv);
@@ -277,38 +275,25 @@
 
     document.querySelectorAll('#charGrid .char-tile[data-cid]').forEach(function (tile) {
       var cid = tile.dataset.cid;
-      var is0 = cid === ch0.id;
-      var is1 = cid === ch1.id;
+      var is0 = cid === ch0.id, is1 = cid === ch1.id;
       tile.classList.toggle('p1-picked', is0 && !is1);
       tile.classList.toggle('p2-picked', is1 && !is0);
       tile.classList.toggle('both-picked', is0 && is1);
       tile.querySelectorAll('.tile-badge').forEach(function (b) { b.remove(); });
-      if (is0) {
-        var b0 = document.createElement('span');
-        b0.className = 'tile-badge badge-p1';
-        b0.textContent = p1Tag;
-        tile.appendChild(b0);
-      }
-      if (is1) {
-        var b1 = document.createElement('span');
-        b1.className = 'tile-badge badge-p2';
-        b1.textContent = p2Tag;
-        tile.appendChild(b1);
-      }
+      if (is0) { var b0 = document.createElement('span'); b0.className = 'tile-badge badge-p1'; b0.textContent = p1Tag; tile.appendChild(b0); }
+      if (is1) { var b1 = document.createElement('span'); b1.className = 'tile-badge badge-p2'; b1.textContent = p2Tag; tile.appendChild(b1); }
     });
 
     document.querySelectorAll('#mapGrid .map-tile').forEach(function (tile) {
       var aid = tile.dataset.aid;
-      var sel = state.arenaRandom ? (aid === 'random') : (aid === state.arena);
-      tile.classList.toggle('selected', sel);
+      tile.classList.toggle('selected', state.arenaRandom ? (aid === 'random') : (aid === state.arena));
     });
   }
 
-  // ==================== 3. KHỞI CHẠY TRẬN ĐẤU ====================
+  // ==================== 3. TRẬN ĐẤU ====================
   function startMatch(opts) {
     opts = opts || {};
-    A.unlock();
-    A.click();
+    A.unlock(); A.click();
     $('end').classList.add('hidden');
 
     var arenaId = state.arenaRandom ? G.ARENAS[Math.floor(Math.random() * G.ARENAS.length)].id : state.arena;
@@ -326,8 +311,7 @@
       state.bossStreak = 0;
       if (state.mode === 'tour') {
         state.tourRound = 0;
-        var rival1 = c1;
-        var rival2 = randomCharId(c0);
+        var rival1 = c1, rival2 = randomCharId(c0);
         if (rival2 === rival1) rival2 = randomCharId(rival1);
         state.tourQueue = [rival1, rival2];
       }
@@ -349,12 +333,10 @@
     }
 
     state.world = E.createWorld({
-      mode: state.mode,
-      arena: arenaId,
+      mode: state.mode, arena: arenaId,
       diff: state.mode === 'tour' ? Math.min(2, state.diff + state.tourRound) : state.diff,
       c0: c0, c1: c1, n0: n0, n1: n1,
-      bossStreak: state.bossStreak,
-      rage0: opts.carryRage0 || 0,
+      bossStreak: state.bossStreak, rage0: opts.carryRage0 || 0,
       trainGuard: state.trainGuard,
       showHitbox: state.trainBox || G.CONFIG.SHOW_HITBOXES,
       skipVs: !!opts.skipVs
@@ -374,25 +356,28 @@
   }
 
   function readP1Input() {
+    var spHit = !!keys['KeyH'] || touchIn.sp || (swipePulse.sp > 0);
+    var lHit = !!keys['KeyA'] || touchIn.l || (swipePulse.l > 0);
+    var rHit = !!keys['KeyD'] || touchIn.r || (swipePulse.r > 0);
+    if (swipePulse.sp > 0) swipePulse.sp--;
+    if (swipePulse.l > 0) swipePulse.l--;
+    if (swipePulse.r > 0) swipePulse.r--;
     return {
-      l: !!keys['KeyA'] || touchIn.l,
-      r: !!keys['KeyD'] || touchIn.r,
+      l: lHit, r: rHit,
       u: !!keys['KeyW'] || touchIn.u,
       d: !!keys['KeyS'] || touchIn.d,
       p: !!keys['KeyJ'] || touchIn.p,
       k: !!keys['KeyK'] || touchIn.k,
       x: !!keys['KeyL'] || touchIn.x,
-      sp: !!keys['KeyH'] || touchIn.sp
+      sp: spHit
     };
   }
 
   function readP2Input() {
     if (state.mode !== 'two') return null;
     return {
-      l: !!keys['ArrowLeft'],
-      r: !!keys['ArrowRight'],
-      u: !!keys['ArrowUp'],
-      d: !!keys['ArrowDown'],
+      l: !!keys['ArrowLeft'], r: !!keys['ArrowRight'],
+      u: !!keys['ArrowUp'], d: !!keys['ArrowDown'],
       p: !!keys['Numpad1'] || !!keys['KeyU'],
       k: !!keys['Numpad2'] || !!keys['KeyI'],
       x: !!keys['Numpad3'] || !!keys['KeyO'],
@@ -405,8 +390,7 @@
     $('endTitle').textContent = winner.owner.toUpperCase() + ' THẮNG!';
     $('endQuote').textContent = winner.char.taunt || 'Đánh thế này chán chả buồn khịa.';
 
-    var sub = '';
-    var rematchText = 'Tái đấu';
+    var sub = '', rematchText = 'Tái đấu';
     if (w.mode === 'boss') {
       if (w.bossStreak > state.bestBoss) {
         state.bestBoss = w.bossStreak;
@@ -431,16 +415,14 @@
     $('endSub').textContent = sub;
     $('bRematch').textContent = rematchText;
 
-    // Vẽ nhân vật thắng giơ 2 tay ăn mừng
     var ec = $('endCanvas');
     var ectx = ec.getContext('2d');
     ectx.clearRect(0, 0, ec.width, ec.height);
-    R.drawCharacter(ectx, winner.char, ec.width * 0.5, ec.height - 20, 1, 2.2, 'win', null, 10);
-
+    R.drawCharacter(ectx, winner.char, ec.width * 0.5, ec.height - 10, 1, 1.55, 'win', null, 10);
     $('end').classList.remove('hidden');
   }
 
-  // ==================== 4. VÒNG LẶP ANIMATION CHÍNH ====================
+  // ==================== 4. VÒNG LẶP ANIMATION ====================
   function tick(ts) {
     state.animT++;
 
@@ -459,7 +441,6 @@
         }
         state.accum -= stepMs;
       }
-
       R.renderWorld($('c'), state.world);
 
       if (state.world.phase === 'bossNext') {
@@ -469,11 +450,10 @@
           try { localStorage.setItem('mdk_best_boss_v1', String(state.bestBoss)); } catch (e) {}
           updateHomeHeader();
         }
-        var nextBoss = randomCharId(state.world.f[1].id);
         startMatch({
           keepProgress: true,
           c0: state.world.f[0].id,
-          c1: nextBoss,
+          c1: randomCharId(state.world.f[1].id),
           carryRage0: state.world.f[0].rage,
           skipVs: true
         });
@@ -481,7 +461,6 @@
         showEndOverlay(state.world);
       }
     }
-
     state.rafId = requestAnimationFrame(tick);
   }
 
@@ -491,20 +470,19 @@
       bg.width = Math.max(320, bg.clientWidth);
       bg.height = Math.max(240, bg.clientHeight);
     }
-    var ctx = bg.getContext('2d');
-    G.drawArena(ctx, 'cho', bg.width, bg.height, 140 + Math.sin(state.animT * 0.006) * 60, state.animT);
+    G.drawArena(bg.getContext('2d'), 'cho', bg.width, bg.height, 140 + Math.sin(state.animT * 0.006) * 55, state.animT);
 
-    // 2 nhân vật đứng hai bên trang chủ giống bản gốc
+    // 2 nhân vật vẽ tay sắc nét đứng 2 bên trang chủ cực chiến!
     var cl = $('heroLeft'), cr = $('heroRight');
     var c0 = G.CHAR_MAP['xanh'] || G.CHARS[0];
     var c1 = G.CHAR_MAP['do'] || G.CHARS[1];
     var lctx = cl.getContext('2d');
     lctx.clearRect(0, 0, cl.width, cl.height);
-    R.drawCharacter(lctx, c0, 145, 338, 1, 2.35, 'atk', 'p1', state.animT);
+    R.drawCharacter(lctx, c0, 145, 342, 1, 1.72, 'atk', 'p1', state.animT);
 
     var rctx = cr.getContext('2d');
     rctx.clearRect(0, 0, cr.width, cr.height);
-    R.drawCharacter(rctx, c1, 180, 338, -1, 2.35, 'atk', 'k3', state.animT);
+    R.drawCharacter(rctx, c1, 175, 342, -1, 1.72, 'atk', 'k3', state.animT);
   }
 
   function renderSelectPreviews() {
@@ -514,11 +492,51 @@
     var ctx0 = p0.getContext('2d'), ctx1 = p1.getContext('2d');
     ctx0.clearRect(0, 0, p0.width, p0.height);
     ctx1.clearRect(0, 0, p1.width, p1.height);
-    R.drawCharacter(ctx0, ch0, p0.width * 0.5, p0.height - 28, 1, 2.0, 'idle', null, state.animT);
-    R.drawCharacter(ctx1, ch1, p1.width * 0.5, p1.height - 28, -1, 2.0, 'idle', null, state.animT + 14);
+    R.drawCharacter(ctx0, ch0, p0.width * 0.5, p0.height - 18, 1, 1.55, 'idle', null, state.animT);
+    R.drawCharacter(ctx1, ch1, p1.width * 0.5, p1.height - 18, -1, 1.55, 'idle', null, state.animT + 14);
   }
 
-  // ==================== 5. XƯỞNG TÙY CHỈNH (MOD STUDIO) ====================
+  // ==================== 5. XƯỞNG TÙY CHỈNH + TỰ TÁCH NỀN PINTEREST ====================
+  function stripBackgroundFromDataUrl(dataUrl, callback) {
+    var img = new Image();
+    img.onload = function () {
+      var w = Math.min(900, img.width), h = Math.round(img.height * (w / Math.max(1, img.width)));
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      var idata = ctx.getImageData(0, 0, w, h);
+      var d = idata.data;
+      // Lấy mẫu màu nền ở 4 góc ảnh (trắng Pinterest hoặc xanh chroma)
+      var corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+      var br = 0, bg = 0, bb = 0;
+      corners.forEach(function (ci) { br += d[ci]; bg += d[ci + 1]; bb += d[ci + 2]; });
+      br /= 4; bg /= 4; bb /= 4;
+
+      var isGreenBg = (bg > 130 && bg - Math.max(br, bb) > 45);
+      var isWhiteBg = (br > 225 && bg > 225 && bb > 225);
+
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        if (isGreenBg) {
+          var dom = g - Math.max(r, b);
+          if (g > 110 && dom > 50) d[i + 3] = 0;
+          else if (g > 90 && dom > 22) { d[i + 3] = Math.round((50 - dom) / 28 * 255); d[i + 1] = Math.min(g, Math.max(r, b) + 6); }
+        } else if (isWhiteBg) {
+          var dist = Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb);
+          if (dist < 42) d[i + 3] = 0;
+          else if (dist < 76) d[i + 3] = Math.round((dist - 42) / 34 * 255);
+        } else {
+          var d2 = Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb);
+          if (d2 < 36) d[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(idata, 0, 0);
+      callback(cv.toDataURL('image/webp', 0.88));
+    };
+    img.src = dataUrl;
+  }
+
   function loadModUI() {
     var sel = $('modCharSel');
     var prevVal = sel.value || G.CHARS[0].id;
@@ -526,7 +544,7 @@
     G.CHARS.forEach(function (c) {
       var opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.name + ' (' + c.id + ')';
+      opt.textContent = c.name + ' (' + c.id + ')' + (c.spriteSheet ? ' ★HD' : '');
       sel.appendChild(opt);
     });
     sel.value = G.CHAR_MAP[prevVal] ? prevVal : G.CHARS[0].id;
@@ -555,6 +573,7 @@
     $('modSpName').value = ch.spName;
     $('modUltName').value = ch.ultName;
     $('modTaunt').value = ch.taunt;
+    $('modIsSheet').checked = !!ch.avatarIsSheet;
     drawModPreview(ch);
   }
 
@@ -562,12 +581,12 @@
     var cv = $('modCharPreview');
     var ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
-    R.drawCharacter(ctx, ch, cv.width * 0.5, cv.height - 12, 1, 0.92, 'idle', null, 8);
+    R.drawCharacter(ctx, ch, cv.width * 0.5, cv.height - 8, 1, 0.72, 'idle', null, 8);
   }
 
   function showModToast(msg) {
     $('modToast').textContent = msg;
-    setTimeout(function () { if ($('modToast').textContent === msg) $('modToast').textContent = ''; }, 3500);
+    setTimeout(function () { if ($('modToast').textContent === msg) $('modToast').textContent = ''; }, 3800);
   }
 
   function saveModChanges() {
@@ -584,16 +603,17 @@
       ch.spName = $('modSpName').value.trim() || ch.spName;
       ch.ultName = $('modUltName').value.trim() || ch.ultName;
       ch.taunt = $('modTaunt').value.trim() || ch.taunt;
+      ch.avatarIsSheet = $('modIsSheet').checked;
 
       var charMap = {};
       G.CHARS.forEach(function (c) {
         charMap[c.id] = {
           name: c.name, cardColor: c.cardColor, hp: c.hp, spd: c.spd, backSpd: c.backSpd,
           dmgScale: c.dmgScale, tagline: c.tagline, spName: c.spName, ultName: c.ultName,
-          taunt: c.taunt, avatarImage: c.avatarImage
+          taunt: c.taunt, avatarImage: c.avatarImage, avatarIsSheet: !!c.avatarIsSheet
         };
       });
-      try { localStorage.setItem('mdk_custom_chars_v1', JSON.stringify(charMap)); } catch (e) {}
+      try { localStorage.setItem('mdk_custom_chars_v2', JSON.stringify(charMap)); } catch (e) {}
     }
 
     var C = G.CONFIG;
@@ -604,7 +624,7 @@
     }
     C.ROUND_TIME = Math.max(20, Math.min(300, parseInt($('modRoundTime').value, 10) || 60));
     C.ROUNDS_TO_WIN = Math.max(1, Math.min(5, parseInt($('modRoundsWin').value, 10) || 2));
-    C.GRAVITY = Math.max(0.2, Math.min(1.2, parseFloat($('modGravity').value) || 0.55));
+    C.GRAVITY = Math.max(0.2, Math.min(1.2, parseFloat($('modGravity').value) || 0.54));
     C.RAGE_GAIN_MULT = Math.max(0.5, Math.min(5, parseFloat($('modRageGain').value) || 1));
     C.MAX_JUGGLE = Math.max(2, Math.min(15, parseInt($('modJuggle').value, 10) || 5));
     C.GLOBAL_DMG_MULT = Math.max(0.5, Math.min(3, parseFloat($('modGlobalDmg').value) || 1));
@@ -612,7 +632,7 @@
     C.SHOW_HITBOXES = $('modShowHitbox').checked;
 
     try {
-      localStorage.setItem('mdk_custom_config_v1', JSON.stringify({
+      localStorage.setItem('mdk_custom_config_v2', JSON.stringify({
         title: C.title, ROUND_TIME: C.ROUND_TIME, ROUNDS_TO_WIN: C.ROUNDS_TO_WIN,
         GRAVITY: C.GRAVITY, RAGE_GAIN_MULT: C.RAGE_GAIN_MULT, MAX_JUGGLE: C.MAX_JUGGLE,
         GLOBAL_DMG_MULT: C.GLOBAL_DMG_MULT, HITSTOP_MULT: C.HITSTOP_MULT, SHOW_HITBOXES: C.SHOW_HITBOXES
@@ -640,7 +660,9 @@
       'window.GAME = window.GAME || {};\n' +
       'window.GAME.DEFAULT_CHARACTERS = ' + JSON.stringify(G.CHARS, null, 2) + ';\n' +
       'window.GAME.CHAR_IMAGES = {};\n' +
-      'window.GAME.preloadCharImage = ' + G.preloadCharImage.toString() + ';\n' +
+      'window.GAME.SPRITE_SHEETS = {};\n' +
+      'window.GAME.preloadCharAssets = ' + G.preloadCharAssets.toString() + ';\n' +
+      'window.GAME.preloadCharImage = window.GAME.preloadCharAssets;\n' +
       'window.GAME.loadCharacters = ' + G.loadCharacters.toString() + ';\n' +
       'window.GAME.loadCharacters();\n';
     downloadFile('characters.js', content);
@@ -659,7 +681,7 @@
     showModToast('Đã tải về config.js mới — bạn có thể thả đè lên GitHub!');
   }
 
-  // ==================== 6. CẢM ỨNG ĐIỆN THOẠI ====================
+  // ==================== 6. CẢM ỨNG + VUỐT MÀN HÌNH (SWIPE) ====================
   function setupTouchControls() {
     var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     if (hasTouch) document.body.classList.add('touch');
@@ -669,30 +691,19 @@
 
     function updateStick(cx, cy) {
       var rect = stick.getBoundingClientRect();
-      var ox = rect.left + rect.width * 0.5;
-      var oy = rect.top + rect.height * 0.5;
+      var ox = rect.left + rect.width * 0.5, oy = rect.top + rect.height * 0.5;
       var dx = cx - ox, dy = cy - oy;
-      var maxR = 40;
-      var dist = Math.hypot(dx, dy);
+      var maxR = 40, dist = Math.hypot(dx, dy);
       if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
       nub.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
-      touchIn.l = dx < -14;
-      touchIn.r = dx > 14;
-      touchIn.u = dy < -18;
-      touchIn.d = dy > 18;
+      touchIn.l = dx < -14; touchIn.r = dx > 14; touchIn.u = dy < -18; touchIn.d = dy > 18;
     }
 
-    stick.addEventListener('pointerdown', function (e) {
-      activeId = e.pointerId; stick.setPointerCapture(activeId);
-      updateStick(e.clientX, e.clientY);
-    });
-    stick.addEventListener('pointermove', function (e) {
-      if (e.pointerId === activeId) updateStick(e.clientX, e.clientY);
-    });
+    stick.addEventListener('pointerdown', function (e) { activeId = e.pointerId; stick.setPointerCapture(activeId); updateStick(e.clientX, e.clientY); });
+    stick.addEventListener('pointermove', function (e) { if (e.pointerId === activeId) updateStick(e.clientX, e.clientY); });
     function releaseStick(e) {
       if (e.pointerId !== activeId) return;
-      activeId = null;
-      nub.style.transform = 'translate(-50%, -50%)';
+      activeId = null; nub.style.transform = 'translate(-50%, -50%)';
       touchIn.l = touchIn.r = touchIn.u = touchIn.d = false;
     }
     stick.addEventListener('pointerup', releaseStick);
@@ -704,6 +715,29 @@
       btn.addEventListener('pointerup', function () { touchIn[k] = false; });
       btn.addEventListener('pointercancel', function () { touchIn[k] = false; });
       btn.addEventListener('pointerleave', function () { touchIn[k] = false; });
+    });
+
+    // Vuốt trực tiếp trên màn hình đấu (vuốt ngang -> chạy tới/lùi; vuốt chữ L xuống->ngang -> tung chiêu riêng!)
+    var swipeStart = null;
+    var fightCanvas = $('c');
+    fightCanvas.addEventListener('pointerdown', function (e) {
+      if (state.screen !== 'fight') return;
+      swipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    fightCanvas.addEventListener('pointerup', function (e) {
+      if (!swipeStart || state.screen !== 'fight') return;
+      var dx = e.clientX - swipeStart.x;
+      var dy = e.clientY - swipeStart.y;
+      var dt = Date.now() - swipeStart.t;
+      swipeStart = null;
+      if (dt > 450) return;
+      if (Math.abs(dx) > 45 && dy > 25) {
+        swipePulse.sp = 4; // Vuốt chéo xuống -> ngang tung Chiêu riêng bắn từ xa!
+      } else if (dx > 55) {
+        swipePulse.r = 10;
+      } else if (dx < -55) {
+        swipePulse.l = 10;
+      }
     });
   }
 
@@ -737,12 +771,8 @@
     $('bGo').addEventListener('click', function () { startMatch(); });
 
     $('bExit').addEventListener('click', function () {
-      A.click();
-      state.world = null;
-      $('end').classList.add('hidden');
-      setScreen('select');
+      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('select');
     });
-
     $('bMute').addEventListener('click', function () {
       var m = A.toggle();
       $('bMute').textContent = m ? 'Tắt tiếng' : 'Bật tiếng';
@@ -755,10 +785,7 @@
       $('bTrainGuard').textContent = 'Đỡ: ' + (state.trainGuard ? 'Bật' : 'Tắt');
     });
     $('bTrainRage').addEventListener('click', function () {
-      if (state.world) {
-        state.world.f[0].rage = G.CONFIG.RAGE_MAX;
-        state.world.f[1].rage = G.CONFIG.RAGE_MAX;
-      }
+      if (state.world) { state.world.f[0].rage = G.CONFIG.RAGE_MAX; state.world.f[1].rage = G.CONFIG.RAGE_MAX; }
     });
     $('bTrainBox').addEventListener('click', function () {
       state.trainBox = !state.trainBox;
@@ -770,24 +797,15 @@
       if (state.mode === 'tour' && state.world && state.world.winner === 0 && state.tourRound === 0) {
         state.tourRound = 1;
         startMatch({ keepProgress: true, c0: state.pick[0], c1: state.tourQueue[1] });
-      } else {
-        startMatch();
-      }
+      } else startMatch();
     });
     $('bChange').addEventListener('click', function () {
-      A.click();
-      state.world = null;
-      $('end').classList.add('hidden');
-      setScreen('select');
+      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('select');
     });
     $('bLobby').addEventListener('click', function () {
-      A.click();
-      state.world = null;
-      $('end').classList.add('hidden');
-      setScreen('home');
+      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('home');
     });
 
-    // Sự kiện Xưởng tùy chỉnh
     $('modCharSel').addEventListener('change', function () { fillModCharFields(this.value); });
     $('modCharImg').addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0];
@@ -795,22 +813,26 @@
       var reader = new FileReader();
       reader.onload = function () {
         var ch = G.CHAR_MAP[$('modCharSel').value];
-        if (ch) {
-          ch.avatarImage = reader.result;
-          G.preloadCharImage(ch);
-          setTimeout(function () { drawModPreview(ch); }, 80);
-          showModToast('Đã nạp ảnh riêng cho ' + ch.name + ' — nhớ bấm Lưu & Áp dụng!');
-        }
+        if (!ch) return;
+        var applyUrl = function (finalUrl) {
+          ch.avatarImage = finalUrl;
+          ch.avatarIsSheet = $('modIsSheet').checked;
+          G.preloadCharAssets(ch);
+          setTimeout(function () { drawModPreview(ch); }, 90);
+          showModToast('Đã nạp & tách nền ảnh cho ' + ch.name + ' — nhớ bấm Lưu & Áp dụng!');
+        };
+        if ($('modAutoCut').checked) stripBackgroundFromDataUrl(reader.result, applyUrl);
+        else applyUrl(reader.result);
       };
       reader.readAsDataURL(file);
     });
     $('btnModClearImg').addEventListener('click', function () {
       var ch = G.CHAR_MAP[$('modCharSel').value];
       if (ch) {
-        ch.avatarImage = '';
+        ch.avatarImage = ''; ch.avatarIsSheet = false;
         delete G.CHAR_IMAGES[ch.id];
         drawModPreview(ch);
-        showModToast('Đã xóa ảnh riêng của ' + ch.name + '.');
+        showModToast('Đã xóa ảnh riêng của ' + ch.name + ' (quay về sprite gốc).');
       }
     });
     $('btnModSave').addEventListener('click', saveModChanges);
@@ -818,8 +840,8 @@
     $('btnModExportCfg').addEventListener('click', exportConfigFile);
     $('btnModReset').addEventListener('click', function () {
       try {
-        localStorage.removeItem('mdk_custom_chars_v1');
-        localStorage.removeItem('mdk_custom_config_v1');
+        localStorage.removeItem('mdk_custom_chars_v2');
+        localStorage.removeItem('mdk_custom_config_v2');
       } catch (e) {}
       G.CHAR_IMAGES = {};
       G.loadConfig();
@@ -829,7 +851,6 @@
       showModToast('Đã khôi phục toàn bộ chỉ số & nhân vật về mặc định!');
     });
 
-    // Bàn phím
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       keys[e.code] = true;
@@ -842,13 +863,20 @@
     window.addEventListener('resize', resizeFightCanvas);
   }
 
-  G.onImageReady = function () {
-    if (state.screen === 'xem' && state.tab === 'mod') {
-      fillModCharFields($('modCharSel').value);
-    }
+  // Tự động vẽ lại thẻ nhân vật & sàn đấu ngay khi ảnh .webp tải xong
+  var refreshDebounce = 0;
+  G.onAssetLoaded = function () {
+    clearTimeout(refreshDebounce);
+    refreshDebounce = setTimeout(function () {
+      if (state.screen === 'select') { buildSelectGrids(); refreshSelectUI(); }
+      else if (state.screen === 'xem') {
+        if (state.tab === 'vs') renderEncyclopedia();
+        else if (state.tab === 'mapx') renderArenaShowcase();
+        else if (state.tab === 'mod') fillModCharFields($('modCharSel').value);
+      }
+    }, 60);
   };
 
-  // --- Khởi động ---
   loadStats();
   bindEvents();
   setupTouchControls();
