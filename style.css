@@ -337,10 +337,17 @@ kbd.x { background: var(--y); }
   color: var(--ink);
 }
 .meme-card p {
-  margin: 0 0 10px;
-  font-size: 15px;
-  line-height: 1.5;
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.48;
   font-weight: 500;
+}
+.card-passive, .card-combo {
+  font-size: 13px !important;
+  background: rgba(255, 248, 228, 0.55);
+  border-left: 4px solid var(--ink);
+  padding: 5px 9px;
+  border-radius: 6px;
 }
 .meme-card .skill-chips {
   display: flex;
@@ -660,17 +667,34 @@ kbd.x { background: var(--y); }
   line-height: 1.1;
 }
 .panel-desc {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.4;
   color: #e4decb;
-  min-height: 36px;
+  min-height: 46px;
+}
+.arch-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--y);
+  color: var(--ink);
+  vertical-align: middle;
+  margin-left: 4px;
 }
 .panel-stats {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
   font-size: 11px;
   font-weight: 800;
   color: var(--y);
+  line-height: 1.35;
+}
+.panel-stats .combo-hint {
+  color: #90e0ef;
+  font-size: 10.5px;
 }
 
 .sel-center {
@@ -921,17 +945,17 @@ body.touch #pad { display: flex; }
 }
 .pad-btns {
   display: grid;
-  grid-template-columns: 64px 64px;
-  gap: 10px;
+  grid-template-columns: repeat(3, 60px);
+  gap: 8px;
   pointer-events: auto;
 }
 .pad-btn {
-  height: 64px;
+  height: 58px;
   border-radius: 50%;
   border: 3.5px solid var(--ink);
   box-shadow: 0 4px 0 var(--ink);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 17px;
   color: var(--ink);
   display: flex;
   flex-direction: column;
@@ -942,13 +966,14 @@ body.touch #pad { display: flex; }
 }
 .pad-btn small {
   font-family: var(--font-body);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
 }
 .pad-p { background: #ff9d8a; }
 .pad-k { background: #9fd0ff; }
 .pad-sp { background: var(--w); border-radius: 16px; }
-.pad-x { background: var(--y); border-radius: 16px; }
+.pad-sp2 { background: #72efdd; border-radius: 16px; }
+.pad-x { background: var(--y); border-radius: 16px; grid-column: span 2; }
 
 /* End / Victory Overlay */
 .end-overlay {

@@ -31,8 +31,8 @@
   };
 
   var keys = {};
-  var touchIn = { l: false, r: false, u: false, d: false, p: false, k: false, x: false, sp: false };
-  var swipePulse = { l: 0, r: 0, sp: 0 };
+  var touchIn = { l: false, r: false, u: false, d: false, p: false, k: false, x: false, sp: false, sp2: false };
+  var swipePulse = { l: 0, r: 0, sp: 0, sp2: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -93,14 +93,18 @@
       R.drawCharacter(ctx, ch, 100, 186, 1, 0.92, 'idle', null, idx * 9);
 
       var badgeHtml = ch.isNew ? ' <span class="skill-chip" style="background:#ffd21f">MỚI VN</span>' : '';
+      var archHtml = ch.archetype ? ' <span class="skill-chip" style="background:#1a0f0d;color:#ffd21f">' + esc(ch.archetype) + '</span>' : '';
       var info = document.createElement('div');
       info.innerHTML =
-        '<h3>' + esc(ch.name) + badgeHtml + '</h3>' +
+        '<h3>' + esc(ch.name) + badgeHtml + archHtml + '</h3>' +
         '<p>' + esc(ch.lore) + '</p>' +
+        (ch.passiveName ? '<p class="card-passive"><strong>Nội tại · ' + esc(ch.passiveName) + ':</strong> ' + esc(ch.passiveDesc || '') + '</p>' : '') +
+        (ch.comboGuide ? '<p class="card-combo"><strong>Combo mẫu:</strong> ' + esc(ch.comboGuide) + '</p>' : '') +
         '<div class="skill-chips">' +
           '<span class="skill-chip">HP ' + ch.hp + '</span>' +
           '<span class="skill-chip">Tốc ' + ch.spd + '</span>' +
-          '<span class="skill-chip">↓→J: ' + esc(ch.spName) + '</span>' +
+          '<span class="skill-chip">H (↓→J): ' + esc(ch.spName) + '</span>' +
+          '<span class="skill-chip">E (↓←J): ' + esc(ch.sp2Name || 'Chiêu 2') + '</span>' +
           '<span class="skill-chip">L: ' + esc(ch.ultName) + '</span>' +
         '</div>';
 
@@ -257,10 +261,16 @@
 
     $('owner0').textContent = p1Owner;
     $('owner1').textContent = p2Owner;
-    $('desc0').textContent = ch0.name + ': ' + ch0.tagline;
-    $('desc1').textContent = ch1.name + ': ' + ch1.tagline;
-    $('stats0').textContent = 'HP ' + ch0.hp + ' · Tốc ' + ch0.spd + ' · ' + ch0.spName;
-    $('stats1').textContent = 'HP ' + ch1.hp + ' · Tốc ' + ch1.spd + ' · ' + ch1.spName;
+    $('desc0').innerHTML = '<strong>' + esc(ch0.name) + '</strong>' + (ch0.archetype ? ' <span class="arch-tag">' + esc(ch0.archetype) + '</span>' : '') + '<br>' + esc(ch0.passiveName ? ('★ ' + ch0.passiveName + ': ' + ch0.passiveDesc) : ch0.tagline);
+    $('desc1').innerHTML = '<strong>' + esc(ch1.name) + '</strong>' + (ch1.archetype ? ' <span class="arch-tag">' + esc(ch1.archetype) + '</span>' : '') + '<br>' + esc(ch1.passiveName ? ('★ ' + ch1.passiveName + ': ' + ch1.passiveDesc) : ch1.tagline);
+    $('stats0').innerHTML =
+      '<span>HP ' + ch0.hp + ' · Tốc ' + ch0.spd + '</span>' +
+      '<span>H: ' + esc(ch0.spName) + ' · E: ' + esc(ch0.sp2Name || '') + ' · L: ' + esc(ch0.ultName) + '</span>' +
+      (ch0.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch0.comboGuide) + '</span>' : '');
+    $('stats1').innerHTML =
+      '<span>HP ' + ch1.hp + ' · Tốc ' + ch1.spd + '</span>' +
+      '<span>H: ' + esc(ch1.spName) + ' · E: ' + esc(ch1.sp2Name || '') + ' · L: ' + esc(ch1.ultName) + '</span>' +
+      (ch1.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch1.comboGuide) + '</span>' : '');
 
     $('p0').classList.toggle('active', state.activeSlot === 0);
     $('p1').classList.toggle('active', state.activeSlot === 1);
@@ -357,9 +367,11 @@
 
   function readP1Input() {
     var spHit = !!keys['KeyH'] || touchIn.sp || (swipePulse.sp > 0);
+    var sp2Hit = !!keys['KeyE'] || touchIn.sp2 || (swipePulse.sp2 > 0);
     var lHit = !!keys['KeyA'] || touchIn.l || (swipePulse.l > 0);
     var rHit = !!keys['KeyD'] || touchIn.r || (swipePulse.r > 0);
     if (swipePulse.sp > 0) swipePulse.sp--;
+    if (swipePulse.sp2 > 0) swipePulse.sp2--;
     if (swipePulse.l > 0) swipePulse.l--;
     if (swipePulse.r > 0) swipePulse.r--;
     return {
@@ -369,7 +381,8 @@
       p: !!keys['KeyJ'] || touchIn.p,
       k: !!keys['KeyK'] || touchIn.k,
       x: !!keys['KeyL'] || touchIn.x,
-      sp: spHit
+      sp: spHit,
+      sp2: sp2Hit
     };
   }
 
@@ -381,7 +394,8 @@
       p: !!keys['Numpad1'] || !!keys['KeyU'],
       k: !!keys['Numpad2'] || !!keys['KeyI'],
       x: !!keys['Numpad3'] || !!keys['KeyO'],
-      sp: !!keys['Numpad0'] || !!keys['KeyP']
+      sp: !!keys['Numpad0'] || !!keys['KeyP'],
+      sp2: !!keys['Numpad4'] || !!keys['BracketLeft']
     };
   }
 
@@ -571,6 +585,7 @@
     $('modDmgScale').value = ch.dmgScale || 1;
     $('modTagline').value = ch.tagline;
     $('modSpName').value = ch.spName;
+    if ($('modSp2Name')) $('modSp2Name').value = ch.sp2Name || '';
     $('modUltName').value = ch.ultName;
     $('modTaunt').value = ch.taunt;
     $('modIsSheet').checked = !!ch.avatarIsSheet;
@@ -601,6 +616,7 @@
       ch.dmgScale = Math.max(0.5, Math.min(3, parseFloat($('modDmgScale').value) || 1));
       ch.tagline = $('modTagline').value.trim() || ch.tagline;
       ch.spName = $('modSpName').value.trim() || ch.spName;
+      if ($('modSp2Name')) ch.sp2Name = $('modSp2Name').value.trim() || ch.sp2Name;
       ch.ultName = $('modUltName').value.trim() || ch.ultName;
       ch.taunt = $('modTaunt').value.trim() || ch.taunt;
       ch.avatarIsSheet = $('modIsSheet').checked;
@@ -609,7 +625,7 @@
       G.CHARS.forEach(function (c) {
         charMap[c.id] = {
           name: c.name, cardColor: c.cardColor, hp: c.hp, spd: c.spd, backSpd: c.backSpd,
-          dmgScale: c.dmgScale, tagline: c.tagline, spName: c.spName, ultName: c.ultName,
+          dmgScale: c.dmgScale, tagline: c.tagline, spName: c.spName, sp2Name: c.sp2Name, ultName: c.ultName,
           taunt: c.taunt, avatarImage: c.avatarImage, avatarIsSheet: !!c.avatarIsSheet
         };
       });
@@ -732,7 +748,9 @@
       swipeStart = null;
       if (dt > 450) return;
       if (Math.abs(dx) > 45 && dy > 25) {
-        swipePulse.sp = 4; // Vuốt chéo xuống -> ngang tung Chiêu riêng bắn từ xa!
+        swipePulse.sp = 4; // Vuốt chéo xuống -> ngang tung Chiêu 1!
+      } else if (Math.abs(dx) > 45 && dy < -25) {
+        swipePulse.sp2 = 4; // Vuốt chéo lên -> ngang tung Chiêu 2!
       } else if (dx > 55) {
         swipePulse.r = 10;
       } else if (dx < -55) {
