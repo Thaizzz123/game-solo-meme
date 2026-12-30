@@ -60,7 +60,6 @@ window.GAME.Renderer = (function () {
 
   function drawCharacter(ctx, charDef, x, y, dir, scale, pose, mv, t, opts) {
     opts = opts || {};
-    var customEntry = window.GAME.CHAR_IMAGES[charDef.id];
     var sheetEntry = window.GAME.SPRITE_SHEETS[charDef.id];
 
     ctx.save();
@@ -83,14 +82,6 @@ window.GAME.Renderer = (function () {
     // Vòng hào quang nội tại / Siêu giáp / Buff (phía sau nhân vật)
     if (!opts.isTrail) {
       drawFighterAuras(ctx, charDef, t, opts);
-    }
-
-    if (customEntry && customEntry.ready && customEntry.img) {
-      if (customEntry.isSheet) drawSheetPose(ctx, customEntry.img, charDef, pose, mv, t, opts);
-      else drawSingleStickerFighter(ctx, customEntry.img, charDef, pose, mv, t, opts);
-      drawAttachedEffects(ctx, charDef, pose, mv, t, opts);
-      ctx.restore();
-      return;
     }
 
     if (sheetEntry && sheetEntry.ready && sheetEntry.img) {
@@ -189,27 +180,6 @@ window.GAME.Renderer = (function () {
     if (pose === 'atk' && t >= 3 && t <= 14 && !opts.isTrail && mv !== 'ult') {
       drawAttackSmear(ctx, charDef, mv, t);
     }
-    ctx.restore();
-  }
-
-  function drawSingleStickerFighter(ctx, img, charDef, pose, mv, t, opts) {
-    var bob = pose === 'idle' ? Math.sin(t * 0.14) * 3 : (pose === 'walk' ? -Math.abs(Math.sin(t * 0.3)) * 8 : 0);
-    var sy = (pose === 'crouch' || (pose === 'atk' && mv === 'sw')) ? 0.72 : (pose === 'idle' ? 1 - Math.sin(t * 0.14) * 0.03 : 1);
-    var sx = pose === 'atk' ? 1.15 : (pose === 'dashF' ? 1.12 : 1);
-    var ox = pose === 'atk' && t >= 4 && t <= 12 ? 18 : 0;
-    var rot = pose === 'hit' ? -0.28 : (pose === 'atk' ? 0.16 : (pose === 'down' || pose === 'ko' ? -1.45 : (pose === 'walk' ? Math.sin(t * 0.3) * 0.08 : 0)));
-
-    ctx.save();
-    ctx.translate(ox, bob);
-    ctx.rotate(rot);
-    ctx.scale(sx, sy);
-    var h = 152;
-    var ratio = img.width / Math.max(1, img.height);
-    var w = Math.min(168, Math.max(96, h * ratio));
-    if (opts.flash > 0) ctx.filter = 'brightness(2.2)';
-    ctx.drawImage(img, -w * 0.5, -h, w, h);
-    ctx.filter = 'none';
-    if (pose === 'atk' && t >= 3 && t <= 14 && !opts.isTrail && mv !== 'ult') drawAttackSmear(ctx, charDef, mv, t);
     ctx.restore();
   }
 
@@ -1305,13 +1275,13 @@ window.GAME.Renderer = (function () {
     if (w.phase === 'vs') {
       ctx.fillStyle = 'rgba(15, 18, 42, 0.72)';
       ctx.fillRect(-100, -100, C.VIEW_W + 200, C.VIEW_H + 200);
-      drawStrokeText(ctx, w.f[0].char.name.toUpperCase(), 155, 165, 24, '#ffd21f', INK, 7);
-      drawStrokeText(ctx, (w.f[0].char.archetype || '').toUpperCase(), 155, 192, 11, '#fff8e4', INK, 4);
-      drawStrokeText(ctx, 'VS', 320, 178, 46, '#fff8e4', '#7d120e', 10);
-      drawStrokeText(ctx, w.f[1].char.name.toUpperCase(), 485, 165, 24, '#9fd0ff', INK, 7);
-      drawStrokeText(ctx, (w.f[1].char.archetype || '').toUpperCase(), 485, 192, 11, '#fff8e4', INK, 4);
+      drawStrokeText(ctx, w.f[0].owner.toUpperCase(), 155, 152, 12, '#fff8e4', INK, 4);
+      drawStrokeText(ctx, w.f[0].char.name.toUpperCase(), 155, 178, 24, '#ffd21f', INK, 7);
+      drawStrokeText(ctx, 'VS', 320, 174, 46, '#fff8e4', '#7d120e', 10);
+      drawStrokeText(ctx, w.f[1].owner.toUpperCase(), 485, 152, 12, '#fff8e4', INK, 4);
+      drawStrokeText(ctx, w.f[1].char.name.toUpperCase(), 485, 178, 24, '#9fd0ff', INK, 7);
       var ar = window.GAME.ARENAS.find(function (a) { return a.id === w.arena; });
-      drawStrokeText(ctx, 'SÀN: ' + (ar ? ar.name : w.arena), 320, 244, 16, '#fff8e4', INK, 5);
+      drawStrokeText(ctx, 'SÀN: ' + (ar ? ar.name : w.arena), 320, 236, 16, '#fff8e4', INK, 5);
     } else if (w.phase === 'intro') {
       var label = w.phaseT < 18 ? 'CHIẾN!' : (w.mode === 'boss' ? ('TRÙM ' + (w.bossStreak + 1)) : ('HIỆP ' + w.round));
       drawStrokeText(ctx, label, C.VIEW_W * 0.5, 185, 52, '#ffd21f', '#7d120e', 11);
@@ -1350,11 +1320,6 @@ window.GAME.Renderer = (function () {
 
     drawStrokeText(ctx, f0.owner.toUpperCase() + ' · ' + f0.char.name.toUpperCase(), 16, 48, 12, '#fff8e4', INK, 4, 'left');
     drawStrokeText(ctx, f1.char.name.toUpperCase() + ' · ' + f1.owner.toUpperCase(), C.VIEW_W - 16, 48, 12, '#fff8e4', INK, 4, 'right');
-
-    // Hiện gợi ý phím tắt PC (trên điện thoại đã có dải hướng dẫn vuốt riêng phía trên cần gạt!)
-    if (!(window.GAME.isTouch && window.GAME.isTouch())) {
-      drawStrokeText(ctx, 'H: ' + f0.char.spName + '  |  E: ' + (f0.char.sp2Name || 'Chiêu 2'), 16, C.VIEW_H - 50, 9, '#fff8e4', INK, 3.2, 'left');
-    }
 
     if (w.mode !== 'boss' && w.mode !== 'train') {
       for (var r = 0; r < C.ROUNDS_TO_WIN; r++) {

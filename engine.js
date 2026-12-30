@@ -101,7 +101,7 @@ window.GAME.Engine = (function () {
       wins: opts.wins ? [opts.wins[0], opts.wins[1]] : [0, 0],
       bossStreak: opts.bossStreak || 0,
       trainGuard: !!opts.trainGuard,
-      showHitbox: !!opts.showHitbox || C.SHOW_HITBOXES,
+      showHitbox: !!opts.showHitbox,
       f: [f0, f1],
       projs: [],
       fx: [],

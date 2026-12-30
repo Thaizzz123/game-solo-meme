@@ -5,7 +5,7 @@
 
 window.GAME = window.GAME || {};
 
-window.GAME.DEFAULT_CONFIG = {
+window.GAME.CONFIG = {
   title: 'MEME\nĐỐI KHÁNG',
   subtitle: '22 Võ Sĩ Meme · 4 Sàn Đấu Vẽ Tay · Combo & Chiêu Cực Cháy',
 
@@ -54,8 +54,6 @@ window.GAME.DEFAULT_CONFIG = {
   WIN_FK: 26,
   WIN_DASH: 18,
 
-  SHOW_HITBOXES: false,
-
   AI_LEVELS: [
     { name: 'Máy gà',  react: 24, aggro: 0.40, guard: 0.18, spRate: 0.14, ultRate: 0.35 },
     { name: 'Máy vừa', react: 12, aggro: 0.72, guard: 0.52, spRate: 0.30, ultRate: 0.68 },
@@ -84,26 +82,3 @@ window.GAME.DEFAULT_CONFIG = {
     slap: { label: 'VẢ PHẢN ĐÒN!',a0: 2, a1: 8,  end: 24, dmg: 14, rx: 138, hy: -78, step: 4.0, stun: 26, kb: 7.4, lift: 6.2,  lv: 'mid',  big: true, sp: true }
   }
 };
-
-window.GAME.cloneDeep = function (obj) {
-  return JSON.parse(JSON.stringify(obj));
-};
-
-window.GAME.loadConfig = function () {
-  var base = window.GAME.cloneDeep(window.GAME.DEFAULT_CONFIG);
-  try {
-    var saved = localStorage.getItem('mdk_custom_config_v2');
-    if (saved) {
-      var parsed = JSON.parse(saved);
-      Object.keys(parsed).forEach(function (k) {
-        if (k !== 'MOVES' && k !== 'AI_LEVELS' && parsed[k] !== undefined) {
-          base[k] = parsed[k];
-        }
-      });
-    }
-  } catch (e) {}
-  window.GAME.CONFIG = base;
-  return base;
-};
-
-window.GAME.loadConfig();

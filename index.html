@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Meme Đối Kháng — Bản Tùy Biến</title>
+  <title>Meme Đối Kháng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap" rel="stylesheet">
@@ -19,7 +19,6 @@
       <button type="button" class="nav-link" data-tab="vs">Dàn meme</button>
       <button type="button" class="nav-link" data-tab="mapx">Sàn đấu</button>
       <button type="button" class="nav-link" data-tab="how">Cách đánh</button>
-      <button type="button" class="nav-link nav-mod" data-tab="mod">Xưởng tùy chỉnh</button>
     </header>
 
     <div class="hero-stage">
@@ -37,8 +36,7 @@
           <div class="mode-grid">
             <button type="button" id="bTwo" class="btn btn-cream">2 người 1 phím</button>
             <button type="button" id="bTrain" class="btn btn-cream">Tập combo</button>
-            <button type="button" id="bTour" class="btn btn-cream">Giải đấu 4 người</button>
-            <button type="button" id="bMod" class="btn btn-cream">Xưởng tùy chỉnh</button>
+            <button type="button" id="bTour" class="btn btn-cream btn-span-2">Giải đấu 4 người</button>
           </div>
 
           <div class="nick-box">
@@ -54,7 +52,7 @@
     </div>
   </section>
 
-  <!-- ==================== 2. INFO & CUSTOMIZER TABS ==================== -->
+  <!-- ==================== 2. INFO TABS ==================== -->
   <section id="tin" class="scr">
     <header class="tin-bar">
       <button type="button" class="btn btn-cream btn-sm" id="bBackInfo">Quay lại</button>
@@ -62,7 +60,6 @@
         <button type="button" class="tab-btn" data-tab="vs">DÀN MEME</button>
         <button type="button" class="tab-btn" data-tab="mapx">SÀN ĐẤU</button>
         <button type="button" class="tab-btn" data-tab="how">CÁCH ĐÁNH</button>
-        <button type="button" class="tab-btn" data-tab="mod">XƯỞNG TÙY CHỈNH</button>
       </nav>
     </header>
 
@@ -106,93 +103,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Tab: Xưởng tùy chỉnh (Mod Studio) -->
-    <div id="tab-mod" class="tab-pane">
-      <div class="mod-wrap">
-        <div class="mod-head">
-          <div>
-            <h2 class="sec-heading">XƯỞNG TÙY CHỈNH NHÂN VẬT &amp; CƠ CHẾ</h2>
-            <p class="mod-note">Chỉnh trực tiếp chỉ số, tên, thoại khịa, gắn ảnh nhân vật riêng hoặc chỉnh luật đánh. Bấm <strong>Lưu áp dụng</strong> để chơi ngay, hoặc <strong>Tải file cấu hình</strong> để ghi đè lên GitHub!</p>
-          </div>
-          <div class="mod-actions">
-            <button type="button" class="btn btn-gold btn-sm" id="btnModSave">Lưu &amp; Áp dụng</button>
-            <button type="button" class="btn btn-cream btn-sm" id="btnModExportChars">Tải characters.js</button>
-            <button type="button" class="btn btn-cream btn-sm" id="btnModExportCfg">Tải config.js</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btnModReset">Khôi phục mặc định</button>
-          </div>
-        </div>
-
-        <div class="mod-grid">
-          <div class="mod-card">
-            <h3>1. Chỉnh sửa nhân vật</h3>
-            <label class="field">
-              <span>Chọn nhân vật cần sửa</span>
-              <select id="modCharSel"></select>
-            </label>
-            <div class="mod-preview-row">
-              <canvas id="modCharPreview" width="140" height="140"></canvas>
-              <div class="mod-avatar-controls">
-                <label class="field">
-                  <span>Ảnh meme từ Pinterest / máy bạn (PNG/WebP/JPG)</span>
-                  <input type="file" id="modCharImg" accept="image/*">
-                </label>
-                <label class="field checkbox-field compact-check">
-                  <input type="checkbox" id="modAutoCut" checked>
-                  <span>Tự động tách nền trắng / nền xanh lá</span>
-                </label>
-                <label class="field checkbox-field compact-check">
-                  <input type="checkbox" id="modIsSheet">
-                  <span>Ảnh này là Sprite Sheet 3x2 (6 tư thế)</span>
-                </label>
-                <button type="button" class="btn btn-cream btn-xs" id="btnModClearImg">Xóa ảnh riêng (dùng sprite gốc)</button>
-              </div>
-            </div>
-            <div class="field-row">
-              <label class="field"><span>Tên hiển thị</span><input type="text" id="modName" maxlength="20"></label>
-              <label class="field"><span>Màu thẻ nền</span><input type="color" id="modColor"></label>
-            </div>
-            <div class="field-row three">
-              <label class="field"><span>Máu (HP)</span><input type="number" id="modHp" min="50" max="500"></label>
-              <label class="field"><span>Tốc độ đi</span><input type="number" id="modSpd" step="0.1" min="1" max="8"></label>
-              <label class="field"><span>Hệ số sát thương</span><input type="number" id="modDmgScale" step="0.05" min="0.5" max="3"></label>
-            </div>
-            <label class="field"><span>Mô tả chiêu ngắn</span><input type="text" id="modTagline"></label>
-            <div class="field-row">
-              <label class="field"><span>Tên Chiêu 1 (↓→J / H)</span><input type="text" id="modSpName"></label>
-              <label class="field"><span>Tên Chiêu 2 (↓←J / E)</span><input type="text" id="modSp2Name"></label>
-            </div>
-            <label class="field"><span>Tên tuyệt chiêu (L)</span><input type="text" id="modUltName"></label>
-            <label class="field"><span>Câu khịa khi thắng</span><input type="text" id="modTaunt"></label>
-          </div>
-
-          <div class="mod-card">
-            <h3>2. Chỉnh cơ chế chiến đấu toàn cục</h3>
-            <div class="field-row">
-              <label class="field"><span>Tên game ở trang chủ</span><input type="text" id="modTitle"></label>
-              <label class="field"><span>Thời gian mỗi hiệp (giây)</span><input type="number" id="modRoundTime" min="20" max="300"></label>
-            </div>
-            <div class="field-row">
-              <label class="field"><span>Số hiệp thắng (BO)</span><input type="number" id="modRoundsWin" min="1" max="5"></label>
-              <label class="field"><span>Trọng lực nhảy (G)</span><input type="number" id="modGravity" step="0.05" min="0.2" max="1.2"></label>
-            </div>
-            <div class="field-row">
-              <label class="field"><span>Tốc độ tăng Nộ (x)</span><input type="number" id="modRageGain" step="0.1" min="0.5" max="5"></label>
-              <label class="field"><span>Giới hạn tung hứng (Juggle)</span><input type="number" id="modJuggle" min="2" max="15"></label>
-            </div>
-            <div class="field-row">
-              <label class="field"><span>Sát thương toàn game (x)</span><input type="number" id="modGlobalDmg" step="0.1" min="0.5" max="3"></label>
-              <label class="field"><span>Thời gian choáng Hitstop (f)</span><input type="number" id="modHitstop" step="0.1" min="0" max="2"></label>
-            </div>
-            <label class="field checkbox-field">
-              <input type="checkbox" id="modShowHitbox">
-              <span>Luôn hiện khung Hitbox / Hurtbox khi đánh (hợp để cân bằng game)</span>
-            </label>
-            <div class="mod-toast" id="modToast"></div>
-          </div>
-        </div>
-      </div>
-    </div>
   </section>
 
   <!-- ==================== 3. CHARACTER & MAP SELECT ==================== -->
@@ -211,8 +121,7 @@
         </div>
         <div class="panel-info">
           <div class="panel-owner" id="owner0">TAY MƠ 99</div>
-          <div class="panel-desc" id="desc0">Mặt Xanh: quăng gạch, gào khóc ăn vạ</div>
-          <div class="panel-stats" id="stats0"></div>
+          <div class="panel-char" id="char0">Mặt Xanh</div>
           <button type="button" class="btn btn-gold btn-full" id="pick0">Đang chọn</button>
         </div>
       </aside>
@@ -230,8 +139,7 @@
         </div>
         <div class="panel-info">
           <div class="panel-owner" id="owner1">MÁY</div>
-          <div class="panel-desc" id="desc1">Anh Đơ: bắn tim, cả làng ra đấm</div>
-          <div class="panel-stats" id="stats1"></div>
+          <div class="panel-char" id="char1">Anh Đơ</div>
           <button type="button" class="btn btn-cream btn-full" id="pick1">Đổi meme</button>
         </div>
       </aside>
@@ -263,9 +171,8 @@
     <!-- Tournament Bracket Strip -->
     <div id="tourBanner" class="tour-banner hidden"></div>
 
-    <!-- Mobile Touch Controls (Arcade Stick + Đấm / Đá / Nộ only — phải vuốt đúng hướng để ra chiêu!) -->
+    <!-- Mobile Touch Controls (Arcade Stick + Đấm / Đá / Nộ) -->
     <div id="pad" class="touch-pad">
-      <div id="padHint" class="pad-hint">↓→ ĐẤM: Chiêu 1 · ↓← ĐẤM: Chiêu 2 · →→ ĐÁ: Đá bay</div>
       <div class="pad-row">
         <div id="stick" class="pad-stick">
           <span class="stick-dir dir-u">▲</span>

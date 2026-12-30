@@ -5,12 +5,12 @@
  * - Mỗi võ sĩ có Hệ phái riêng, Nội tại riêng, Đòn thường & Combo tùy biến (moveMods),
  *   Màu & Kiểu hiệu ứng chém/đấm riêng (fxColor / hitStyle), 2 Chiêu riêng (SP1 & SP2)
  *   và 1 Tuyệt chiêu độc bản.
- * - Tương thích hoàn toàn với Xưởng Tùy Chỉnh & kéo thả phẳng lên GitHub Pages.
+ * - Tương thích kéo thả phẳng trực tiếp lên GitHub Pages (không cần build).
  * ============================================================================ */
 
 window.GAME = window.GAME || {};
 
-window.GAME.DEFAULT_CHARACTERS = [
+window.GAME.CHARS = [
   {
     id: 'xanh',
     name: 'Mặt Xanh',
@@ -32,10 +32,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'headbutt',  sp2Name: 'Thiết Đầu Húc',
     ultId: 'wail',      ultName: 'Gào khóc ăn vạ',
     comboGuide: 'J-J-J (giáp) → E (Húc) → H (Quăng gạch)',
-    tagline: 'quăng gạch, húc đầu có giáp, gào khóc ăn vạ',
     lore: 'Đời vả cho xanh mặt nhưng trong túi lúc nào cũng thủ sẵn cục gạch. Càng bị đấm càng nhanh đầy nộ, lao đầu húc xuyên đòn rồi lăn ra gào khóc chấn động cả khu phố.',
     taunt: 'Trả dép đây rồi nói chuyện tiếp!',
-    avatarImage: '',
     art: { shape: 'roundBlob', body: '#829c84', accent: '#627a64', ear: 'floppyDark', face: 'grumpyLip', limbs: '#748e76' }
   },
   {
@@ -60,10 +58,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'deadpanSnap', sp2Name: 'Chưởng Đẩy Khí',
     ultId: 'village',     ultName: 'Cả làng ra đấm',
     comboGuide: 'J-K-K (đá văng) hoặc J-J-H (Bắn tim) / E (Đẩy khí)',
-    tagline: 'giảm 15% sát thương, bắn tim, chưởng khí, gọi cả làng',
     lore: 'Ăn đấm tới tấp mà mặt vẫn tỉnh bơ như không có chuyện gì nhờ lớp da mặt dày giảm 15% sát thương. Hay thả tim làm màu từ xa, áp sát thì phất tay đẩy khí rồi réo cả làng kéo sang.',
     taunt: 'Bình tĩnh đi bạn ơi, mới gọi có nửa xóm thôi.',
-    avatarImage: '',
     art: { shape: 'humanoid', body: '#f0c8a8', accent: '#2c4678', ear: 'none', face: 'blankSmile', limbs: '#e3b896' }
   },
   {
@@ -87,10 +83,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'flashStep', sp2Name: 'Tốc Biến Sau Lưng',
     ultId: 'laser',     ultName: 'Tia sáng chân lý',
     comboGuide: 'E (Tốc biến sau lưng) → J-J-J → H (Phản đòn)',
-    tagline: 'tốc biến sau lưng, phản đòn cực đau, tia sáng chân lý',
     lore: 'Nhỏ con, chạy cực lẹ. Chuyên tốc biến chớp mắt ra sau lưng đối thủ hoặc giơ mặt hứng đòn rồi vả ngược cực đau, đủ nộ thì bắn tia sáng chân lý xuyên màn hình.',
     taunt: 'Đấm mạnh nữa lên, chưa thấy ngứa luôn á.',
-    avatarImage: '',
     art: { shape: 'cat', body: '#f4f2ec', accent: '#48484f', ear: 'catPoint', face: 'squintSmug', limbs: '#e8e5dc' }
   },
   {
@@ -115,10 +109,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'tigerUpper', sp2Name: 'Thăng Long Móc Hàm',
     ultId: 'box7',       ultName: 'Bảy cú vào mỏ',
     comboGuide: 'J-J-J → H (Lách móc) → E (Thăng Long) → L (7 cú)',
-    tagline: 'combo càng dài càng đau, lách móc hàm, thăng long cằm',
     lore: 'Hoàng thượng hệ võ đài, mặt hầm hầm như sắp đòi nợ. Chuyên lách né móc thẳng cằm hoặc tung Thăng Long bất tử chống nhảy, dính chuỗi 7 cú vào mỏ là ngồi xem phim.',
     taunt: 'Mới dợt nhẹ 7 cái đã nằm rồi sao?',
-    avatarImage: '',
     art: { shape: 'cat', body: '#e59246', accent: '#b35c1e', ear: 'catPoint', face: 'fierceCat', limbs: '#d98338', stripe: true }
   },
   {
@@ -142,10 +134,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'fishSlap', sp2Name: 'Quất Cá Đẩy Lùi',
     ultId: 'fishSpin', ultName: 'Quẩy cá tơi bời',
     comboGuide: 'H (Lôi cổ) → J-J-J (tay dài) → E (Quất cá)',
-    tagline: 'tay dài +25% tầm đánh, lôi cổ, quất cá, quẩy cá khổng lồ',
     lore: 'Mặt ngơ ngơ tưởng hiền khô, ai ngờ cả đòn thường lẫn chiêu đều thò tay dài ngoằng lôi cổ từ đầu bên kia sân. Sung sức lên còn ôm nguyên con cá khổng lồ quay như chong chóng.',
     taunt: 'Đứng xa cũng vô ích, tay tôi dài lắm!',
-    avatarImage: '',
     art: { shape: 'chibiCat', body: '#fbfcff', accent: '#5aa6e8', ear: 'catRound', face: 'happyDerp', limbs: '#eef3ff', prop: 'miniFish' }
   },
   {
@@ -169,10 +159,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'cashVault', sp2Name: 'Ném Vali Tiền',
     ultId: 'moneyRain', ultName: 'Đập tiền vào mặt',
     comboGuide: 'H (Dội đạn) → E (Ném cọc tiền) → J-J-J (xua tay)',
-    tagline: 'cướp nộ đối thủ, dội ngược đạn, ném cọc tiền, mưa tiền',
     lore: 'Hệ đại gia "thôi xin đấy", vừa đánh vừa thu thuế cướp thanh Nộ đối thủ. Gạch hay tim bay tới đều xua tay trả về nơi sản xuất, rảnh thì quăng cọc tiền và gọi mưa tiền phủ sân.',
     taunt: 'Thôi xin đấy, cầm ít tiền về mua dầu gió đi.',
-    avatarImage: '',
     art: { shape: 'beaver', body: '#f295a8', accent: '#ffd3dd', ear: 'roundSmall', face: 'unimpressed', limbs: '#e38095' }
   },
   {
@@ -197,10 +185,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'bellySlam', sp2Name: 'Nhảy Đè Chấn Địa',
     ultId: 'roller',    ultName: 'Xe lu mèo ú',
     comboGuide: 'H (Bánh cá nảy) → E (Nhảy đè) → J-J-J (ủi bụng siêu giáp)',
-    tagline: 'siêu giáp đòn nặng, bánh cá nảy, nhảy đè đất, xe lu 5 lượt',
     lore: 'Đi bộ hơi chậm nhưng sức nặng và lớp mỡ đàn hồi giúp ủi xuyên đòn đối thủ. Ném bánh cá nảy khóa chân, nhảy đè rung sàn rồi cuộn tròn thành quả xe lu lăn 5 lượt.',
     taunt: 'Tránh ra, tôi đang giảm cân bằng cách lăn!',
-    avatarImage: '',
     art: { shape: 'chubbyCat', body: '#fff9ef', accent: '#b87443', ear: 'catRound', face: 'softChubby', limbs: '#f0dec6' }
   },
   {
@@ -225,10 +211,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'carrotRocket', sp2Name: 'Tên Lửa Cà Rốt',
     ultId: 'truck',        ultName: 'Xe tải mất phanh',
     comboGuide: '↓+J → W → J-K → W (nhảy lần 2) → E (Tên lửa cà rốt)',
-    tagline: 'nhảy 2 lần trên không, phi thân xoay, tên lửa cà rốt, xe tải',
     lore: 'Lanh chanh tăng động số một sàn đấu với khả năng nhảy 2 nhịp trên không trung. Phóng tên lửa cà rốt, phi thân xoay vòng rồi gọi hẳn chiếc xe tải vàng mất phanh ủi phẳng sân.',
     taunt: 'Yaha! Bíp bíp, né đường cho xe tải đi qua!',
-    avatarImage: '',
     art: { shape: 'rabbit', body: '#fff1b3', accent: '#f7c96e', ear: 'rabbitLong', face: 'chaoticCute', limbs: '#f5e19a' }
   },
   {
@@ -252,10 +236,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'sassRing', sp2Name: 'Vòng Khịa Phản Chấn',
     ultId: 'aura',     ultName: 'Hào quang cực gắt',
     comboGuide: 'J-J-J (chọc xa) → H (Chỉ mặt 255px) → E (Vòng khịa)',
-    tagline: 'chiêu gây bỏng cay, chỉ mặt 255px, vòng khịa, hào quang AoE',
     lore: 'Mặt lạnh như tiền nhưng miệng khịa xuyên lục địa khiến đối thủ dính hiệu ứng Cay Bỏng rút máu dần. Chiêu chỉ mặt với tận 255px và vòng khịa hất văng mọi kẻ dám lại gần.',
     taunt: 'Nhìn kỹ lại xem ai mới là vai chính ở đây.',
-    avatarImage: '',
     art: { shape: 'rabbit', body: '#f7a5c8', accent: '#e072a4', ear: 'rabbitLong', face: 'deadpanSass', limbs: '#eb8fb7' }
   },
   {
@@ -280,10 +262,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'feralPounce',sp2Name: 'Vồ Cắn Trên Không',
     ultId: 'feral',      ultName: 'Chó điên mất xích',
     comboGuide: 'H (Xe trượt) → J-J-K → E (Nhảy vồ) → L (Xoáy cắn 6 nhịp)',
-    tagline: 'đánh trúng hút máu, tông xe trượt, nhảy vồ, xoáy cắn mất xích',
     lore: 'Mắt lồi nhưng tốc độ và độ lì đều đáng sợ, đánh trúng là tự hồi máu. Phóng xe trượt, nhảy vồ từ trên cao rồi hóa cuồng tung lốc xoáy cắn xé 6 nhịp độc nhất vô nhị.',
     taunt: 'Gâu gâu! Đứng lại coi ai chạy nhanh hơn!',
-    avatarImage: '',
     art: { shape: 'dog', body: '#e8cfa9', accent: '#9c6c46', ear: 'dogWide', face: 'bugEyeDog', limbs: '#d9bc92' }
   },
   {
@@ -307,10 +287,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'yarnMine',sp2Name: 'Bẫy Cuộn Len',
     ultId: 'qRain',   ultName: 'Ủa gì vậy trời',
     comboGuide: 'E (Gài bẫy len) → H (Úp thùng choáng) → K-K (Cao-Thấp phá đỡ)',
-    tagline: 'phá đỡ cao/thấp +22%, úp thùng choáng, bẫy cuộn len, mưa dấu ?',
     lore: 'Lông xù trắng muốt nhưng cực kỳ quái chiêu: chuyên gài bẫy cuộn len dưới đất, úp thùng carton gây choáng lâu rồi đánh trộn đòn Cao-Thấp khiến đối thủ đỡ nhầm liên tục.',
     taunt: 'Ủa gì vậy trời? Mới chạm nhẹ đã gục rồi?',
-    avatarImage: '',
     art: { shape: 'fluffyCat', body: '#f7f5f0', accent: '#d8cfc0', ear: 'catRound', face: 'confusedFluff', limbs: '#ece6da' }
   },
   {
@@ -336,10 +314,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'batHomeRun',sp2Name: 'Vụt Home Run Phản Đạn',
     ultId: 'hornyJail', ultName: 'Đập Vào Trại Giam',
     comboGuide: 'J-J-J (BONK!) → H (Nhảy gõ choáng) → E (Vụt Home Run)',
-    tagline: 'gậy gỗ gây choáng lâu, vụt Home Run phản đạn, nhốt lồng sắt',
     lore: 'Meme Việt Nam huyền thoại: tay cầm gậy bóng chày sẵn sàng gõ "BONK!" làm đối thủ lún đầu choáng váng, còn biết vụt Home Run đập bật đạn đối thủ và nhốt vào trại giam!',
     taunt: 'BONK! Vào trại giam ngồi sám hối đi cưng!',
-    avatarImage: '',
     art: { shape: 'dog', body: '#f2c15a', accent: '#b88228', ear: 'dogWide', face: 'bugEyeDog', limbs: '#e0ab43' }
   },
   {
@@ -364,10 +340,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'bambooSlam',sp2Name: 'Giáng Gậy Trúc Sóng Đất',
     ultId: 'slapRush',  ultName: 'Vả cho tỉnh ngủ',
     comboGuide: 'J-J-J (siêu giáp) → H (Bạt tai) → E (Sóng gậy trúc) → L (Song chưởng)',
-    tagline: 'đỡ miễn phí + lên nộ, bạt tai, gậy trúc sóng đất, song chưởng khổng lồ',
     lore: 'Gương mặt biểu cảm huyền thoại, máu dày cực lì. Đỡ đòn hoàn toàn miễn sát thương chip, vung gậy trúc tạo sóng đất và xả nộ tung đôi bàn tay gấu khổng lồ vả nổ màn hình!',
     taunt: 'Đánh thế này chán chả buồn khịa.',
-    avatarImage: '',
     art: { shape: 'panda', body: '#ffffff', accent: '#1c1c21', ear: 'roundDark', face: 'memePanda', limbs: '#1c1c21' }
   },
   {
@@ -393,10 +367,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'knifeFan', sp2Name: 'Phi 3 Dao Hình Quạt',
     ultId: 'knifeRush',ultName: 'Mài xong rồi đó',
     comboGuide: 'J-J-J (chém rộng) → H (Kiếm khí) hoặc E (Phi 3 dao) → L (Mài dao)',
-    tagline: 'chém gây chảy máu, kiếm khí cực nhanh, phi 3 dao, lao chém X',
     lore: 'Bình thường trông tròn trịa dễ thương nhưng tay luôn cầm con dao sáng loáng. Mọi nhát chém đều dài và bén gây chảy máu, phi 3 dao hình quạt và xả nộ mài dao chém chữ X.',
     taunt: 'Quạc quạc! Dao mới mài bén lắm đó nha.',
-    avatarImage: '',
     art: { shape: 'duck', body: '#ffffff', accent: '#ffb224', ear: 'none', face: 'menacingDuck', limbs: '#ffb224', prop: 'knife' }
   },
   {
@@ -420,10 +392,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'gritDash',sp2Name: 'Lăn Xả Móc Ngược',
     ultId: 'riceRain',ultName: 'Cả xóm góp gạo',
     comboGuide: 'H (Dép boomerang) → E (Lăn xả né đòn) → J-J-J → L (Góp gạo)',
-    tagline: 'dưới 35% máu hóa điên +25% dmg, dép tổ ong boomerang, lăn xả',
     lore: 'Càng ăn hành càng hăng: dưới 35% máu lập tức bùng nổ tăng mạnh sát thương và tốc độ. Ném dép tổ ong boomerang vả 2 chiều, lăn xả móc ngược rồi gọi cả xóm thả bao gạo.',
     taunt: 'Còn thở là còn gỡ, dưới 35% máu mới là lúc tao gánh!',
-    avatarImage: '',
     art: { shape: 'dog', body: '#dfbe83', accent: '#8e6d43', ear: 'dogFlop', face: 'scruffyDog', limbs: '#cfa96c' }
   },
   {
@@ -448,10 +418,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'trollDecoy',sp2Name: 'Đặt Biển Troll Nổ',
     ultId: 'lolStorm',  ultName: 'Cười ẻ vào mặt',
     comboGuide: 'E (Đặt biển Troll) → H (Chữ LOL sóng sin) → L (Bão LOL)',
-    tagline: 'tăng +25% nộ, phun chữ LOL sóng sin, biển Troll nổ, bão LOL',
     lore: 'Nhìn bản mặt thôi đã thấy cay cú. Tay chân dài ngoằng khó lường, chuyên đặt biển Troll gài bẫy phát nổ, phun chữ LOL lượn sóng tích nộ siêu tốc rồi xả bão LOL khổng lồ.',
     taunt: 'HAHAHA LOL! Nhìn mặt bạn kìa cay chưa!',
-    avatarImage: '',
     art: { shape: 'stickman', body: '#fffef8', accent: '#1a0f0d', ear: 'none', face: 'trollLaugh', limbs: '#1a0f0d' }
   },
   {
@@ -475,10 +443,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'tongueLash', sp2Name: 'Quất Lưỡi Lôi Cổ',
     ultId: 'scream',     ultName: 'Thét vỡ loa',
     comboGuide: 'E (Lưỡi kéo lại) → H (5 đấm liên thanh) → ↓+J → W → J-K',
-    tagline: 'nhảy siêu cao, quất lưỡi kéo về, 5 đấm liên thanh, thét vỡ loa',
     lore: 'Trầm tư ngoài mặt nhưng đánh cận chiến siêu bạo. Quất chiếc lưỡi dài kéo đối thủ bay thẳng vào tầm tay để xả 5 cú đấm tốc độ bàn thờ, đầy nộ thì há mồm thét sóng âm 300px.',
     taunt: 'Feels Good Man. Đấm phát nào thấm phát đó.',
-    avatarImage: '',
     art: { shape: 'frog', body: '#69a84f', accent: '#c95e54', ear: 'none', face: 'frogSadSmug', limbs: '#568c3f' }
   },
   {
@@ -503,10 +469,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'coffeeSip',sp2Name: 'Nhấp Cà Phê Chill',
     ultId: 'lofiSwap', ultName: 'Chill quá mức',
     comboGuide: 'E (Uống cà phê hồi máu + buff) → H (Đi xuyên Kệ) → K-K',
-    tagline: 'lướt né bất tử + hồi máu, uống cà phê buff, đi xuyên, lofi đổi bên',
     lore: 'Đút tay túi quần kệ sự đời. Lướt né cực mượt kèm tự hồi máu, rảnh thì đứng nhấp ly cà phê sữa đá hồi 8 HP tăng sát thương, xả nộ mở trường lofi dịch chuyển hai bên đá cực ảo.',
     taunt: 'Thắng thua không quan trọng, quan trọng là mình chill.',
-    avatarImage: '',
     art: { shape: 'chillDog', body: '#a97e57', accent: '#6b7585', ear: 'dogFlop', face: 'chillSmile', limbs: '#36588c' }
   },
   {
@@ -530,10 +494,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'acornBarrage',sp2Name: 'Bắn Hạt Dẻ Tầm Cao',
     ultId: 'camera',      ultName: 'Chụp hình nào',
     comboGuide: 'J-J-J (siêu tốc) → H (5 hạt hướng dương) / E (Hạt dẻ nảy)',
-    tagline: 'ra đòn siêu nhanh, phun 5 hạt, bắn hạt dẻ cầu vồng, chụp flash',
     lore: 'Nhỏ con nhưng giơ hai ngón chữ V cực cháy. Khởi động đòn nhanh nhất sàn đấu, vừa phun 5 hạt hướng dương ngang vừa bắn hạt dẻ cầu vồng khóa nhảy, xả nộ chụp ảnh kỷ niệm!',
     taunt: 'Cười lên nào, tấm ảnh nằm sàn này đẹp lắm!',
-    avatarImage: '',
     art: { shape: 'hamster', body: '#d89b62', accent: '#fff2dc', ear: 'roundSmall', face: 'cuteHamster', limbs: '#c4864f' }
   },
   {
@@ -558,10 +520,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'hoofLaunch',sp2Name: 'Đá Hậu Tung Trời',
     ultId: 'storm',     ultName: 'Suy',
     comboGuide: 'K-K-K (chuỗi đá hậu siêu xa) → E (Đá tung trời) → L (Mây Suy)',
-    tagline: 'mọi đòn đá +22% dmg, hất tóc xóa đạn, đá hậu tung trời, mây sét',
     lore: 'Đứng dựa tường nhìn xa xăm đầy tâm trạng. Sở hữu cặp vó sau uy lực nhất game với chuỗi K-K-K siêu dài, hất tóc xóa sạch đạn và gọi nguyên đám mây suy bám đầu giáng sét.',
     taunt: 'Thắng cũng buồn, mà thua thì không phải tao.',
-    avatarImage: '',
     art: { shape: 'horse', body: '#63493a', accent: '#2b1e17', ear: 'horseEar', face: 'broodingHorse', limbs: '#4e372a' }
   },
   {
@@ -587,10 +547,8 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'zenGeyser',sp2Name: 'Cột Suối Nước Nóng',
     ultId: 'onsenWave',ultName: 'Suối Nước Nóng',
     comboGuide: 'H (Ném quýt hồi máu) → E (Cột suối hất tung) → J-J-J (siêu giáp)',
-    tagline: 'tự hồi máu + giáp cứng, ném quýt, cột suối hất tung, sóng onsen',
     lore: 'Bộ trưởng Bộ Ngoại giao với trái quýt cân bằng trên đầu. Tâm tịnh tự hồi máu liên tục, biết gọi cột suối nước nóng phun thẳng dưới chân đối thủ rồi cuốn phăng sàn bằng đại sóng Onsen!',
     taunt: 'Ồn ào quá, ngâm nước nóng chút cho đỡ căng đi bạn.',
-    avatarImage: '',
     art: { shape: 'capybara', body: '#a87c52', accent: '#ff8c24', ear: 'roundSmall', face: 'unimpressed', limbs: '#8a603b' }
   },
   {
@@ -617,75 +575,26 @@ window.GAME.DEFAULT_CHARACTERS = [
     sp2Id: 'eggBomb', sp2Name: 'Trứng Gà Nổ Bùng',
     ultId: 'crowBoom',ultName: 'Ò Ó O Sấm Sét',
     comboGuide: 'J-J-↓+J → W → K (Cựa bổ nhào) → H (Mổ 4 phát) / E (Trứng nổ)',
-    tagline: 'nhảy 2 lần + đá bổ nhào, mổ 4 phát, trứng nổ, gáy Ò Ó O sấm sét',
     lore: 'Thánh gáy 4 giờ sáng đeo kính râm băng đô đỏ cực ngầu. Tung cánh nhảy 2 nhịp rồi bổ cựa từ trên trời xuống, quăng trứng nổ choáng và gáy Ò Ó O sấm sét rung chuyển sân đấu!',
     taunt: 'Ò Ó O! Sáng rồi dậy ăn hành thôi bạn ơi!',
-    avatarImage: '',
     art: { shape: 'rooster', body: '#fff7e6', accent: '#e63946', ear: 'none', face: 'coolRooster', limbs: '#f4a261' }
   }
 ];
 
-// Kho cache ảnh tùy chỉnh & sprite sheet 3x2
-window.GAME.CHAR_IMAGES = {};
+// Kho cache sprite sheet 3x2 (6 tư thế)
 window.GAME.SPRITE_SHEETS = {};
+window.GAME.CHAR_MAP = {};
 
-window.GAME.preloadCharAssets = function (ch) {
-  if (!ch) return;
-  if (ch.spriteSheet) {
-    var existing = window.GAME.SPRITE_SHEETS[ch.id];
-    if (!existing || existing.src !== ch.spriteSheet) {
-      var simg = new Image();
-      simg.onload = function () {
-        window.GAME.SPRITE_SHEETS[ch.id] = { img: simg, src: ch.spriteSheet, ready: true };
-        if (window.GAME.onAssetLoaded) window.GAME.onAssetLoaded();
-      };
-      simg.onerror = function () {
-        window.GAME.SPRITE_SHEETS[ch.id] = { img: null, src: ch.spriteSheet, ready: false };
-      };
-      simg.src = ch.spriteSheet;
-    }
-  }
-  if (ch.avatarImage) {
-    var ex2 = window.GAME.CHAR_IMAGES[ch.id];
-    if (!ex2 || ex2.src !== ch.avatarImage) {
-      var img = new Image();
-      img.onload = function () {
-        window.GAME.CHAR_IMAGES[ch.id] = { img: img, src: ch.avatarImage, ready: true, isSheet: !!ch.avatarIsSheet };
-        if (window.GAME.onAssetLoaded) window.GAME.onAssetLoaded();
-      };
-      img.onerror = function () {
-        window.GAME.CHAR_IMAGES[ch.id] = { img: null, src: ch.avatarImage, ready: false, isSheet: false };
-      };
-      img.src = ch.avatarImage;
-    }
-  }
-};
-
-window.GAME.preloadCharImage = window.GAME.preloadCharAssets;
-
-window.GAME.loadCharacters = function () {
-  var list = window.GAME.cloneDeep(window.GAME.DEFAULT_CHARACTERS);
-  try {
-    var saved = localStorage.getItem('mdk_custom_chars_v2');
-    if (saved) {
-      var map = JSON.parse(saved);
-      list.forEach(function (ch) {
-        if (map[ch.id]) {
-          var ov = map[ch.id];
-          ['name', 'cardColor', 'hp', 'spd', 'backSpd', 'dmgScale', 'tagline', 'spName', 'sp2Name', 'ultName', 'taunt', 'avatarImage', 'avatarIsSheet'].forEach(function (k) {
-            if (ov[k] !== undefined && ov[k] !== '') ch[k] = ov[k];
-          });
-        }
-      });
-    }
-  } catch (e) {}
-  window.GAME.CHARS = list;
-  window.GAME.CHAR_MAP = {};
-  list.forEach(function (c) {
-    window.GAME.CHAR_MAP[c.id] = c;
-    window.GAME.preloadCharAssets(c);
-  });
-  return list;
-};
-
-window.GAME.loadCharacters();
+window.GAME.CHARS.forEach(function (c) {
+  window.GAME.CHAR_MAP[c.id] = c;
+  if (!c.spriteSheet) return;
+  var simg = new Image();
+  simg.onload = function () {
+    window.GAME.SPRITE_SHEETS[c.id] = { img: simg, src: c.spriteSheet, ready: true };
+    if (window.GAME.onAssetLoaded) window.GAME.onAssetLoaded();
+  };
+  simg.onerror = function () {
+    window.GAME.SPRITE_SHEETS[c.id] = { img: null, src: c.spriteSheet, ready: false };
+  };
+  simg.src = c.spriteSheet;
+});

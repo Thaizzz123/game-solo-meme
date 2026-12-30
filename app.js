@@ -1,5 +1,5 @@
 /* ============================================================================
- * app.js — ĐIỀU KHIỂN MÀN HÌNH, CẢM ỨNG VUỐT & XƯỞNG TÙY CHỈNH (TỰ TÁCH NỀN)
+ * app.js — ĐIỀU KHIỂN MÀN HÌNH, CẢM ỨNG VUỐT & VÒNG LẶP TRẬN ĐẤU
  * ============================================================================ */
 
 (function () {
@@ -78,7 +78,6 @@
     });
     if (tab === 'vs') renderEncyclopedia();
     if (tab === 'mapx') renderArenaShowcase();
-    if (tab === 'mod') loadModUI();
   }
 
   function renderEncyclopedia() {
@@ -263,20 +262,8 @@
 
     $('owner0').textContent = p1Owner;
     $('owner1').textContent = p2Owner;
-    $('desc0').innerHTML = '<strong>' + esc(ch0.name) + '</strong>' + (ch0.archetype ? ' <span class="arch-tag">' + esc(ch0.archetype) + '</span>' : '') + '<br>' + esc(ch0.passiveName ? ('★ ' + ch0.passiveName + ': ' + ch0.passiveDesc) : ch0.tagline);
-    $('desc1').innerHTML = '<strong>' + esc(ch1.name) + '</strong>' + (ch1.archetype ? ' <span class="arch-tag">' + esc(ch1.archetype) + '</span>' : '') + '<br>' + esc(ch1.passiveName ? ('★ ' + ch1.passiveName + ': ' + ch1.passiveDesc) : ch1.tagline);
-    var isT = G.isTouch();
-    var sp1Lbl = isT ? '↓→Đấm: ' : 'H: ';
-    var sp2Lbl = isT ? '↓←Đấm: ' : 'E: ';
-    var ultLbl = isT ? 'Nộ: ' : 'L: ';
-    $('stats0').innerHTML =
-      '<span>HP ' + ch0.hp + ' · Tốc ' + ch0.spd + '</span>' +
-      '<span>' + sp1Lbl + esc(ch0.spName) + ' · ' + sp2Lbl + esc(ch0.sp2Name || '') + ' · ' + ultLbl + esc(ch0.ultName) + '</span>' +
-      (ch0.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch0.comboGuide) + '</span>' : '');
-    $('stats1').innerHTML =
-      '<span>HP ' + ch1.hp + ' · Tốc ' + ch1.spd + '</span>' +
-      '<span>' + sp1Lbl + esc(ch1.spName) + ' · ' + sp2Lbl + esc(ch1.sp2Name || '') + ' · ' + ultLbl + esc(ch1.ultName) + '</span>' +
-      (ch1.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch1.comboGuide) + '</span>' : '');
+    $('char0').textContent = ch0.name;
+    $('char1').textContent = ch1.name;
 
     $('p0').classList.toggle('active', state.activeSlot === 0);
     $('p1').classList.toggle('active', state.activeSlot === 1);
@@ -354,14 +341,10 @@
       c0: c0, c1: c1, n0: n0, n1: n1,
       bossStreak: state.bossStreak, rage0: opts.carryRage0 || 0,
       trainGuard: state.trainGuard,
-      showHitbox: state.trainBox || G.CONFIG.SHOW_HITBOXES,
+      showHitbox: state.trainBox,
       skipVs: !!opts.skipVs
     });
 
-    var p1Char = G.CHAR_MAP[c0] || G.CHARS[0];
-    if ($('padHint')) {
-      $('padHint').textContent = '↓→ ĐẤM: ' + p1Char.spName + '  |  ↓← ĐẤM: ' + (p1Char.sp2Name || 'Chiêu 2');
-    }
     if ($('padUlt')) {
       $('padUlt').classList.remove('ready');
     }
@@ -539,194 +522,7 @@
     R.drawCharacter(ctx1, ch1, p1.width * 0.5, p1.height - 18, -1, 1.55, 'idle', null, state.animT + 14);
   }
 
-  // ==================== 5. XƯỞNG TÙY CHỈNH + TỰ TÁCH NỀN PINTEREST ====================
-  function stripBackgroundFromDataUrl(dataUrl, callback) {
-    var img = new Image();
-    img.onload = function () {
-      var w = Math.min(900, img.width), h = Math.round(img.height * (w / Math.max(1, img.width)));
-      var cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
-      var ctx = cv.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      var idata = ctx.getImageData(0, 0, w, h);
-      var d = idata.data;
-      // Lấy mẫu màu nền ở 4 góc ảnh (trắng Pinterest hoặc xanh chroma)
-      var corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
-      var br = 0, bg = 0, bb = 0;
-      corners.forEach(function (ci) { br += d[ci]; bg += d[ci + 1]; bb += d[ci + 2]; });
-      br /= 4; bg /= 4; bb /= 4;
-
-      var isGreenBg = (bg > 130 && bg - Math.max(br, bb) > 45);
-      var isWhiteBg = (br > 225 && bg > 225 && bb > 225);
-
-      for (var i = 0; i < d.length; i += 4) {
-        var r = d[i], g = d[i + 1], b = d[i + 2];
-        if (isGreenBg) {
-          var dom = g - Math.max(r, b);
-          if (g > 110 && dom > 50) d[i + 3] = 0;
-          else if (g > 90 && dom > 22) { d[i + 3] = Math.round((50 - dom) / 28 * 255); d[i + 1] = Math.min(g, Math.max(r, b) + 6); }
-        } else if (isWhiteBg) {
-          var dist = Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb);
-          if (dist < 42) d[i + 3] = 0;
-          else if (dist < 76) d[i + 3] = Math.round((dist - 42) / 34 * 255);
-        } else {
-          var d2 = Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb);
-          if (d2 < 36) d[i + 3] = 0;
-        }
-      }
-      ctx.putImageData(idata, 0, 0);
-      callback(cv.toDataURL('image/webp', 0.88));
-    };
-    img.src = dataUrl;
-  }
-
-  function loadModUI() {
-    var sel = $('modCharSel');
-    var prevVal = sel.value || G.CHARS[0].id;
-    sel.innerHTML = '';
-    G.CHARS.forEach(function (c) {
-      var opt = document.createElement('option');
-      opt.value = c.id;
-      opt.textContent = c.name + ' (' + c.id + ')' + (c.spriteSheet ? ' ★HD' : '');
-      sel.appendChild(opt);
-    });
-    sel.value = G.CHAR_MAP[prevVal] ? prevVal : G.CHARS[0].id;
-    fillModCharFields(sel.value);
-
-    var C = G.CONFIG;
-    $('modTitle').value = (C.title || '').replace(/\n/g, ' ');
-    $('modRoundTime').value = C.ROUND_TIME;
-    $('modRoundsWin').value = C.ROUNDS_TO_WIN;
-    $('modGravity').value = C.GRAVITY;
-    $('modRageGain').value = C.RAGE_GAIN_MULT;
-    $('modJuggle').value = C.MAX_JUGGLE;
-    $('modGlobalDmg').value = C.GLOBAL_DMG_MULT;
-    $('modHitstop').value = C.HITSTOP_MULT;
-    $('modShowHitbox').checked = !!C.SHOW_HITBOXES;
-  }
-
-  function fillModCharFields(cid) {
-    var ch = G.CHAR_MAP[cid] || G.CHARS[0];
-    $('modName').value = ch.name;
-    $('modColor').value = ch.cardColor || '#ffd21f';
-    $('modHp').value = ch.hp;
-    $('modSpd').value = ch.spd;
-    $('modDmgScale').value = ch.dmgScale || 1;
-    $('modTagline').value = ch.tagline;
-    $('modSpName').value = ch.spName;
-    if ($('modSp2Name')) $('modSp2Name').value = ch.sp2Name || '';
-    $('modUltName').value = ch.ultName;
-    $('modTaunt').value = ch.taunt;
-    $('modIsSheet').checked = !!ch.avatarIsSheet;
-    drawModPreview(ch);
-  }
-
-  function drawModPreview(ch) {
-    var cv = $('modCharPreview');
-    var ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    R.drawCharacter(ctx, ch, cv.width * 0.5, cv.height - 8, 1, 0.72, 'idle', null, 8);
-  }
-
-  function showModToast(msg) {
-    $('modToast').textContent = msg;
-    setTimeout(function () { if ($('modToast').textContent === msg) $('modToast').textContent = ''; }, 3800);
-  }
-
-  function saveModChanges() {
-    var cid = $('modCharSel').value;
-    var ch = G.CHAR_MAP[cid];
-    if (ch) {
-      ch.name = $('modName').value.trim() || ch.name;
-      ch.cardColor = $('modColor').value || ch.cardColor;
-      ch.hp = Math.max(50, Math.min(500, parseInt($('modHp').value, 10) || ch.hp));
-      ch.spd = Math.max(1, Math.min(8, parseFloat($('modSpd').value) || ch.spd));
-      ch.backSpd = Math.round(ch.spd * 0.84 * 10) / 10;
-      ch.dmgScale = Math.max(0.5, Math.min(3, parseFloat($('modDmgScale').value) || 1));
-      ch.tagline = $('modTagline').value.trim() || ch.tagline;
-      ch.spName = $('modSpName').value.trim() || ch.spName;
-      if ($('modSp2Name')) ch.sp2Name = $('modSp2Name').value.trim() || ch.sp2Name;
-      ch.ultName = $('modUltName').value.trim() || ch.ultName;
-      ch.taunt = $('modTaunt').value.trim() || ch.taunt;
-      ch.avatarIsSheet = $('modIsSheet').checked;
-
-      var charMap = {};
-      G.CHARS.forEach(function (c) {
-        charMap[c.id] = {
-          name: c.name, cardColor: c.cardColor, hp: c.hp, spd: c.spd, backSpd: c.backSpd,
-          dmgScale: c.dmgScale, tagline: c.tagline, spName: c.spName, sp2Name: c.sp2Name, ultName: c.ultName,
-          taunt: c.taunt, avatarImage: c.avatarImage, avatarIsSheet: !!c.avatarIsSheet
-        };
-      });
-      try { localStorage.setItem('mdk_custom_chars_v2', JSON.stringify(charMap)); } catch (e) {}
-    }
-
-    var C = G.CONFIG;
-    var titleInput = $('modTitle').value.trim();
-    if (titleInput) {
-      var parts = titleInput.split(/\s+/);
-      C.title = parts.length > 1 ? parts[0] + '\n' + parts.slice(1).join(' ') : titleInput;
-    }
-    C.ROUND_TIME = Math.max(20, Math.min(300, parseInt($('modRoundTime').value, 10) || 60));
-    C.ROUNDS_TO_WIN = Math.max(1, Math.min(5, parseInt($('modRoundsWin').value, 10) || 2));
-    C.GRAVITY = Math.max(0.2, Math.min(1.2, parseFloat($('modGravity').value) || 0.54));
-    C.RAGE_GAIN_MULT = Math.max(0.5, Math.min(5, parseFloat($('modRageGain').value) || 1));
-    C.MAX_JUGGLE = Math.max(2, Math.min(15, parseInt($('modJuggle').value, 10) || 5));
-    C.GLOBAL_DMG_MULT = Math.max(0.5, Math.min(3, parseFloat($('modGlobalDmg').value) || 1));
-    C.HITSTOP_MULT = Math.max(0, Math.min(2, parseFloat($('modHitstop').value) || 1));
-    C.SHOW_HITBOXES = $('modShowHitbox').checked;
-
-    try {
-      localStorage.setItem('mdk_custom_config_v2', JSON.stringify({
-        title: C.title, ROUND_TIME: C.ROUND_TIME, ROUNDS_TO_WIN: C.ROUNDS_TO_WIN,
-        GRAVITY: C.GRAVITY, RAGE_GAIN_MULT: C.RAGE_GAIN_MULT, MAX_JUGGLE: C.MAX_JUGGLE,
-        GLOBAL_DMG_MULT: C.GLOBAL_DMG_MULT, HITSTOP_MULT: C.HITSTOP_MULT, SHOW_HITBOXES: C.SHOW_HITBOXES
-      }));
-    } catch (e) {}
-
-    updateHomeHeader();
-    drawModPreview(ch);
-    A.click();
-    showModToast('Đã lưu & áp dụng thành công! Vào trận chơi thử ngay!');
-  }
-
-  function downloadFile(filename, content) {
-    var blob = new Blob([content], { type: 'text/javascript;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  function exportCharactersFile() {
-    var content =
-      '/* characters.js — Đã xuất từ Xưởng Tùy Chỉnh */\n' +
-      'window.GAME = window.GAME || {};\n' +
-      'window.GAME.DEFAULT_CHARACTERS = ' + JSON.stringify(G.CHARS, null, 2) + ';\n' +
-      'window.GAME.CHAR_IMAGES = {};\n' +
-      'window.GAME.SPRITE_SHEETS = {};\n' +
-      'window.GAME.preloadCharAssets = ' + G.preloadCharAssets.toString() + ';\n' +
-      'window.GAME.preloadCharImage = window.GAME.preloadCharAssets;\n' +
-      'window.GAME.loadCharacters = ' + G.loadCharacters.toString() + ';\n' +
-      'window.GAME.loadCharacters();\n';
-    downloadFile('characters.js', content);
-    showModToast('Đã tải về characters.js mới — bạn có thể thả đè lên GitHub!');
-  }
-
-  function exportConfigFile() {
-    var content =
-      '/* config.js — Đã xuất từ Xưởng Tùy Chỉnh */\n' +
-      'window.GAME = window.GAME || {};\n' +
-      'window.GAME.DEFAULT_CONFIG = ' + JSON.stringify(G.CONFIG, null, 2) + ';\n' +
-      'window.GAME.cloneDeep = function (o) { return JSON.parse(JSON.stringify(o)); };\n' +
-      'window.GAME.loadConfig = ' + G.loadConfig.toString() + ';\n' +
-      'window.GAME.loadConfig();\n';
-    downloadFile('config.js', content);
-    showModToast('Đã tải về config.js mới — bạn có thể thả đè lên GitHub!');
-  }
-
-  // ==================== 6. CẢM ỨNG ARCADE 8 HƯỚNG + 3 NÚT ĐẤM / ĐÁ / NỘ ====================
+  // ==================== 5. CẢM ỨNG ARCADE 8 HƯỚNG + 3 NÚT ĐẤM / ĐÁ / NỘ ====================
   function setupTouchControls() {
     var forceTouch = (window.location.search || '').indexOf('touch=1') >= 0;
     var hasTouch = forceTouch || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
@@ -867,7 +663,6 @@
     $('bTwo').addEventListener('click', function () { openSelect('two'); });
     $('bTrain').addEventListener('click', function () { openSelect('train'); });
     $('bTour').addEventListener('click', function () { openSelect('tour'); });
-    $('bMod').addEventListener('click', function () { openInfoTab('mod'); });
 
     $('nick').addEventListener('input', function () {
       try { localStorage.setItem('mdk_nick_v1', $('nick').value); } catch (e) {}
@@ -913,51 +708,6 @@
       A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('home');
     });
 
-    $('modCharSel').addEventListener('change', function () { fillModCharFields(this.value); });
-    $('modCharImg').addEventListener('change', function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var ch = G.CHAR_MAP[$('modCharSel').value];
-        if (!ch) return;
-        var applyUrl = function (finalUrl) {
-          ch.avatarImage = finalUrl;
-          ch.avatarIsSheet = $('modIsSheet').checked;
-          G.preloadCharAssets(ch);
-          setTimeout(function () { drawModPreview(ch); }, 90);
-          showModToast('Đã nạp & tách nền ảnh cho ' + ch.name + ' — nhớ bấm Lưu & Áp dụng!');
-        };
-        if ($('modAutoCut').checked) stripBackgroundFromDataUrl(reader.result, applyUrl);
-        else applyUrl(reader.result);
-      };
-      reader.readAsDataURL(file);
-    });
-    $('btnModClearImg').addEventListener('click', function () {
-      var ch = G.CHAR_MAP[$('modCharSel').value];
-      if (ch) {
-        ch.avatarImage = ''; ch.avatarIsSheet = false;
-        delete G.CHAR_IMAGES[ch.id];
-        drawModPreview(ch);
-        showModToast('Đã xóa ảnh riêng của ' + ch.name + ' (quay về sprite gốc).');
-      }
-    });
-    $('btnModSave').addEventListener('click', saveModChanges);
-    $('btnModExportChars').addEventListener('click', exportCharactersFile);
-    $('btnModExportCfg').addEventListener('click', exportConfigFile);
-    $('btnModReset').addEventListener('click', function () {
-      try {
-        localStorage.removeItem('mdk_custom_chars_v2');
-        localStorage.removeItem('mdk_custom_config_v2');
-      } catch (e) {}
-      G.CHAR_IMAGES = {};
-      G.loadConfig();
-      G.loadCharacters();
-      loadModUI();
-      updateHomeHeader();
-      showModToast('Đã khôi phục toàn bộ chỉ số & nhân vật về mặc định!');
-    });
-
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       keys[e.code] = true;
@@ -981,7 +731,6 @@
       else if (state.screen === 'xem') {
         if (state.tab === 'vs') renderEncyclopedia();
         else if (state.tab === 'mapx') renderArenaShowcase();
-        else if (state.tab === 'mod') fillModCharFields($('modCharSel').value);
       }
     }, 60);
   };
