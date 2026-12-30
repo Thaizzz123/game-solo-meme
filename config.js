@@ -47,12 +47,12 @@ window.GAME.DEFAULT_CONFIG = {
   WAKEUP_INV: 16,
   ULT_FLASH_FRAMES: 44,
 
-  // --- Khung nhận lệnh (Input Buffer) ---
+  // --- Khung nhận lệnh (Input Buffer — tối ưu mượt cả bàn phím lẫn cần gạt cảm ứng) ---
   BUF_ACTION: 16,
-  BUF_JUMP: 5,
-  WIN_QCF: 28,
-  WIN_FK: 24,
-  WIN_DASH: 16,
+  BUF_JUMP: 6,
+  WIN_QCF: 42,
+  WIN_FK: 26,
+  WIN_DASH: 18,
 
   SHOW_HITBOXES: false,
 

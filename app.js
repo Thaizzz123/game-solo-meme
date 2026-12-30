@@ -31,8 +31,10 @@
   };
 
   var keys = {};
-  var touchIn = { l: false, r: false, u: false, d: false, p: false, k: false, x: false, sp: false, sp2: false };
-  var swipePulse = { l: 0, r: 0, sp: 0, sp2: 0 };
+  var touchIn = { l: false, r: false, u: false, d: false, p: false, k: false, x: false };
+  var touchLatch = { l: false, r: false, u: false, d: false, p: false, k: false, x: false };
+
+  G.isTouch = function () { return document.body.classList.contains('touch'); };
 
   function $(id) { return document.getElementById(id); }
 
@@ -263,13 +265,17 @@
     $('owner1').textContent = p2Owner;
     $('desc0').innerHTML = '<strong>' + esc(ch0.name) + '</strong>' + (ch0.archetype ? ' <span class="arch-tag">' + esc(ch0.archetype) + '</span>' : '') + '<br>' + esc(ch0.passiveName ? ('★ ' + ch0.passiveName + ': ' + ch0.passiveDesc) : ch0.tagline);
     $('desc1').innerHTML = '<strong>' + esc(ch1.name) + '</strong>' + (ch1.archetype ? ' <span class="arch-tag">' + esc(ch1.archetype) + '</span>' : '') + '<br>' + esc(ch1.passiveName ? ('★ ' + ch1.passiveName + ': ' + ch1.passiveDesc) : ch1.tagline);
+    var isT = G.isTouch();
+    var sp1Lbl = isT ? '↓→Đấm: ' : 'H: ';
+    var sp2Lbl = isT ? '↓←Đấm: ' : 'E: ';
+    var ultLbl = isT ? 'Nộ: ' : 'L: ';
     $('stats0').innerHTML =
       '<span>HP ' + ch0.hp + ' · Tốc ' + ch0.spd + '</span>' +
-      '<span>H: ' + esc(ch0.spName) + ' · E: ' + esc(ch0.sp2Name || '') + ' · L: ' + esc(ch0.ultName) + '</span>' +
+      '<span>' + sp1Lbl + esc(ch0.spName) + ' · ' + sp2Lbl + esc(ch0.sp2Name || '') + ' · ' + ultLbl + esc(ch0.ultName) + '</span>' +
       (ch0.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch0.comboGuide) + '</span>' : '');
     $('stats1').innerHTML =
       '<span>HP ' + ch1.hp + ' · Tốc ' + ch1.spd + '</span>' +
-      '<span>H: ' + esc(ch1.spName) + ' · E: ' + esc(ch1.sp2Name || '') + ' · L: ' + esc(ch1.ultName) + '</span>' +
+      '<span>' + sp1Lbl + esc(ch1.spName) + ' · ' + sp2Lbl + esc(ch1.sp2Name || '') + ' · ' + ultLbl + esc(ch1.ultName) + '</span>' +
       (ch1.comboGuide ? '<span class="combo-hint">Combo: ' + esc(ch1.comboGuide) + '</span>' : '');
 
     $('p0').classList.toggle('active', state.activeSlot === 0);
@@ -352,6 +358,14 @@
       skipVs: !!opts.skipVs
     });
 
+    var p1Char = G.CHAR_MAP[c0] || G.CHARS[0];
+    if ($('padHint')) {
+      $('padHint').textContent = '↓→ ĐẤM: ' + p1Char.spName + '  |  ↓← ĐẤM: ' + (p1Char.sp2Name || 'Chiêu 2');
+    }
+    if ($('padUlt')) {
+      $('padUlt').classList.remove('ready');
+    }
+
     setScreen('fight');
     state.lastTs = performance.now();
     state.accum = 0;
@@ -361,29 +375,27 @@
     var cv = $('c');
     if (!cv) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.floor(window.innerWidth * dpr);
-    cv.height = Math.floor(window.innerHeight * dpr);
+    var vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    cv.width = Math.floor(vw * dpr);
+    cv.height = Math.floor(vh * dpr);
   }
 
   function readP1Input() {
-    var spHit = !!keys['KeyH'] || touchIn.sp || (swipePulse.sp > 0);
-    var sp2Hit = !!keys['KeyE'] || touchIn.sp2 || (swipePulse.sp2 > 0);
-    var lHit = !!keys['KeyA'] || touchIn.l || (swipePulse.l > 0);
-    var rHit = !!keys['KeyD'] || touchIn.r || (swipePulse.r > 0);
-    if (swipePulse.sp > 0) swipePulse.sp--;
-    if (swipePulse.sp2 > 0) swipePulse.sp2--;
-    if (swipePulse.l > 0) swipePulse.l--;
-    if (swipePulse.r > 0) swipePulse.r--;
-    return {
-      l: lHit, r: rHit,
-      u: !!keys['KeyW'] || touchIn.u,
-      d: !!keys['KeyS'] || touchIn.d,
-      p: !!keys['KeyJ'] || touchIn.p,
-      k: !!keys['KeyK'] || touchIn.k,
-      x: !!keys['KeyL'] || touchIn.x,
-      sp: spHit,
-      sp2: sp2Hit
+    var out = {
+      l: !!keys['KeyA'] || touchIn.l || touchLatch.l,
+      r: !!keys['KeyD'] || touchIn.r || touchLatch.r,
+      u: !!keys['KeyW'] || touchIn.u || touchLatch.u,
+      d: !!keys['KeyS'] || touchIn.d || touchLatch.d,
+      p: !!keys['KeyJ'] || touchIn.p || touchLatch.p,
+      k: !!keys['KeyK'] || touchIn.k || touchLatch.k,
+      x: !!keys['KeyL'] || touchIn.x || touchLatch.x,
+      sp: !!keys['KeyH'],
+      sp2: !!keys['KeyE']
     };
+    touchLatch.l = touchLatch.r = touchLatch.u = touchLatch.d = false;
+    touchLatch.p = touchLatch.k = touchLatch.x = false;
+    return out;
   }
 
   function readP2Input() {
@@ -456,6 +468,23 @@
         state.accum -= stepMs;
       }
       R.renderWorld($('c'), state.world);
+
+      // Cập nhật trạng thái nút NỘ & viền sáng cần gạt khi đã nạp đúng hướng chiêu (↓→ / ↓←)!
+      var ultBtn = $('padUlt');
+      if (ultBtn && G.isTouch()) {
+        var f0 = state.world.f[0];
+        var rPct = Math.min(100, Math.floor((f0.rage / G.CONFIG.RAGE_MAX) * 100));
+        var isFull = rPct >= 100;
+        ultBtn.classList.toggle('ready', isFull);
+        var sm = ultBtn.querySelector('small');
+        if (sm) sm.textContent = isFull ? 'XẢ NGAY!' : (rPct + '%');
+        var stEl = $('stick');
+        if (stEl) {
+          var mr = f0.motionReady && f0.motionReady.ttl > 0 ? f0.motionReady.kind : '';
+          stEl.classList.toggle('armed-sp1', mr === 'sp');
+          stEl.classList.toggle('armed-sp2', mr === 'sp2');
+        }
+      }
 
       if (state.world.phase === 'bossNext') {
         state.bossStreak = state.world.bossStreak;
@@ -697,65 +726,125 @@
     showModToast('Đã tải về config.js mới — bạn có thể thả đè lên GitHub!');
   }
 
-  // ==================== 6. CẢM ỨNG + VUỐT MÀN HÌNH (SWIPE) ====================
+  // ==================== 6. CẢM ỨNG ARCADE 8 HƯỚNG + 3 NÚT ĐẤM / ĐÁ / NỘ ====================
   function setupTouchControls() {
-    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    if (hasTouch) document.body.classList.add('touch');
+    var forceTouch = (window.location.search || '').indexOf('touch=1') >= 0;
+    var hasTouch = forceTouch || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+                   (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+                   (window.innerWidth <= 820 && window.innerHeight > window.innerWidth);
+    if (hasTouch) {
+      document.body.classList.add('touch');
+      if ($('pad')) $('pad').setAttribute('aria-hidden', 'false');
+    }
+    window.addEventListener('touchstart', function enableTouchOnce() {
+      document.body.classList.add('touch');
+      if ($('pad')) $('pad').setAttribute('aria-hidden', 'false');
+      if (state.screen === 'fight') resizeFightCanvas();
+    }, { passive: true, once: true });
 
     var stick = $('stick'), nub = $('nub');
+    var dirU = stick.querySelector('.dir-u');
+    var dirD = stick.querySelector('.dir-d');
+    var dirL = stick.querySelector('.dir-l');
+    var dirR = stick.querySelector('.dir-r');
     var activeId = null;
+
+    function syncDirVisuals() {
+      if (dirU) dirU.classList.toggle('on', touchIn.u);
+      if (dirD) dirD.classList.toggle('on', touchIn.d);
+      if (dirL) dirL.classList.toggle('on', touchIn.l);
+      if (dirR) dirR.classList.toggle('on', touchIn.r);
+    }
 
     function updateStick(cx, cy) {
       var rect = stick.getBoundingClientRect();
       var ox = rect.left + rect.width * 0.5, oy = rect.top + rect.height * 0.5;
       var dx = cx - ox, dy = cy - oy;
-      var maxR = 40, dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
-      nub.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
-      touchIn.l = dx < -14; touchIn.r = dx > 14; touchIn.u = dy < -18; touchIn.d = dy > 18;
+      var maxR = rect.width * 0.34;
+      var dist = Math.hypot(dx, dy);
+      var clampedX = dx, clampedY = dy;
+      if (dist > maxR) {
+        clampedX = dx / dist * maxR;
+        clampedY = dy / dist * maxR;
+      }
+      nub.style.transform = 'translate(calc(-50% + ' + clampedX + 'px), calc(-50% + ' + clampedY + 'px))';
+
+      var dead = Math.max(12, rect.width * 0.105);
+      if (dist < dead) {
+        touchIn.l = touchIn.r = touchIn.u = touchIn.d = false;
+      } else {
+        // 8 hướng góc mượt giúp xoay ↓↘→ / ↓↙← ra chiêu cực nhạy!
+        var deg = Math.atan2(dy, dx) * (180 / Math.PI);
+        touchIn.r = (deg > -62 && deg < 68);
+        touchIn.l = (deg > 112 || deg < -118);
+        touchIn.d = (deg > 22 && deg < 158);
+        touchIn.u = (deg < -32 && deg > -148);
+        if (touchIn.r) touchLatch.r = true;
+        if (touchIn.l) touchLatch.l = true;
+        if (touchIn.d) touchLatch.d = true;
+        if (touchIn.u) touchLatch.u = true;
+      }
+      syncDirVisuals();
     }
 
-    stick.addEventListener('pointerdown', function (e) { activeId = e.pointerId; stick.setPointerCapture(activeId); updateStick(e.clientX, e.clientY); });
-    stick.addEventListener('pointermove', function (e) { if (e.pointerId === activeId) updateStick(e.clientX, e.clientY); });
+    stick.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      A.unlock();
+      activeId = e.pointerId;
+      try { stick.setPointerCapture(activeId); } catch (err) {}
+      updateStick(e.clientX, e.clientY);
+    });
+    stick.addEventListener('pointermove', function (e) {
+      if (e.pointerId === activeId) {
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+      }
+    });
     function releaseStick(e) {
       if (e.pointerId !== activeId) return;
-      activeId = null; nub.style.transform = 'translate(-50%, -50%)';
+      activeId = null;
+      nub.style.transform = 'translate(-50%, -50%)';
       touchIn.l = touchIn.r = touchIn.u = touchIn.d = false;
+      syncDirVisuals();
     }
     stick.addEventListener('pointerup', releaseStick);
     stick.addEventListener('pointercancel', releaseStick);
+    stick.addEventListener('lostpointercapture', releaseStick);
 
+    // Đa điểm chuẩn cho 3 nút ĐẤM / ĐÁ / NỘ
     document.querySelectorAll('.pad-btn').forEach(function (btn) {
       var k = btn.dataset.k;
-      btn.addEventListener('pointerdown', function (e) { e.preventDefault(); touchIn[k] = true; });
-      btn.addEventListener('pointerup', function () { touchIn[k] = false; });
-      btn.addEventListener('pointercancel', function () { touchIn[k] = false; });
-      btn.addEventListener('pointerleave', function () { touchIn[k] = false; });
+      var held = new Set();
+      function setDown(pid) {
+        held.add(pid);
+        touchIn[k] = true;
+        touchLatch[k] = true;
+        btn.classList.add('pressed');
+      }
+      function setUp(pid) {
+        held.delete(pid);
+        if (held.size === 0) {
+          touchIn[k] = false;
+          btn.classList.remove('pressed');
+        }
+      }
+      btn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        A.unlock();
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        setDown(e.pointerId);
+      });
+      btn.addEventListener('pointerup', function (e) { setUp(e.pointerId); });
+      btn.addEventListener('pointercancel', function (e) { setUp(e.pointerId); });
+      btn.addEventListener('lostpointercapture', function (e) { setUp(e.pointerId); });
     });
 
-    // Vuốt trực tiếp trên màn hình đấu (vuốt ngang -> chạy tới/lùi; vuốt chữ L xuống->ngang -> tung chiêu riêng!)
-    var swipeStart = null;
-    var fightCanvas = $('c');
-    fightCanvas.addEventListener('pointerdown', function (e) {
-      if (state.screen !== 'fight') return;
-      swipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
-    });
-    fightCanvas.addEventListener('pointerup', function (e) {
-      if (!swipeStart || state.screen !== 'fight') return;
-      var dx = e.clientX - swipeStart.x;
-      var dy = e.clientY - swipeStart.y;
-      var dt = Date.now() - swipeStart.t;
-      swipeStart = null;
-      if (dt > 450) return;
-      if (Math.abs(dx) > 45 && dy > 25) {
-        swipePulse.sp = 4; // Vuốt chéo xuống -> ngang tung Chiêu 1!
-      } else if (Math.abs(dx) > 45 && dy < -25) {
-        swipePulse.sp2 = 4; // Vuốt chéo lên -> ngang tung Chiêu 2!
-      } else if (dx > 55) {
-        swipePulse.r = 10;
-      } else if (dx < -55) {
-        swipePulse.l = 10;
-      }
+    window.addEventListener('blur', function () {
+      touchIn.l = touchIn.r = touchIn.u = touchIn.d = touchIn.p = touchIn.k = touchIn.x = false;
+      activeId = null;
+      nub.style.transform = 'translate(-50%, -50%)';
+      syncDirVisuals();
+      document.querySelectorAll('.pad-btn.pressed').forEach(function (b) { b.classList.remove('pressed'); });
     });
   }
 
@@ -879,6 +968,8 @@
     window.addEventListener('keyup', function (e) { keys[e.code] = false; });
     window.addEventListener('blur', function () { keys = {}; });
     window.addEventListener('resize', resizeFightCanvas);
+    window.addEventListener('orientationchange', function () { setTimeout(resizeFightCanvas, 120); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeFightCanvas);
   }
 
   // Tự động vẽ lại thẻ nhân vật & sàn đấu ngay khi ảnh .webp tải xong

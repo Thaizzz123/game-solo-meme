@@ -19,6 +19,7 @@ Tất cả file nằm **ngang hàng 100% (không thư mục con, không cần bu
 - **Đá bay:** Bấm `→ → K`.
 - **Lướt tới / Lùi né (bất tử ngắn):** Bấm `→ →` hoặc `← ←`.
 - **Xả 22 Tuyệt Chiêu Độc Bản:** Đầy 4 nấc Nộ (100%) bấm `L` (hoặc `J + K`).
+- **Trên điện thoại (dọc & ngang):** Chỉ hiển thị cần gạt 8 hướng + 3 nút **ĐẤM / ĐÁ / NỘ** (không có nút spam chiêu sẵn). Xoay cần `↓ →` + **ĐẤM** (hoặc `← →` + **ĐẤM**) ra Chiêu 1, xoay `↓ ←` + **ĐẤM** (hoặc `↓ →` + **ĐÁ**) ra Chiêu 2, gạt `→ →` + **ĐÁ** để Đá bay, và bấm **NỘ** khi đầy cây 100%!
 
 ## Tự đổi nhân vật từ ảnh Pinterest siêu nhanh
 1. Mở game -> bấm **Xưởng tùy chỉnh** -> chọn nhân vật cần thay.

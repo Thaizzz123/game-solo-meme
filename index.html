@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Meme Đối Kháng — Bản Tùy Biến</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,7 +88,7 @@
           <p>Đấm trúng, ăn hành hay đứng đỡ đều lên thanh nộ. Đầy cây (100%) thì xả tuyệt chiêu, nộ còn dư giữ nguyên qua hiệp sau.</p>
           <p><strong>Người 1:</strong> đi trái phải <kbd>A</kbd> <kbd>D</kbd>, nhảy <kbd>W</kbd>, ngồi <kbd>S</kbd>, đấm <kbd class="p">J</kbd>, đá <kbd class="k">K</kbd>, Chiêu 1 <kbd class="p">H</kbd>, Chiêu 2 <kbd class="k">E</kbd>, nộ <kbd class="x">L</kbd>.</p>
           <p><strong>Người 2 (chế độ 2 người 1 phím):</strong> phím mũi tên <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>, đấm <kbd class="p">Num1</kbd>/<kbd class="p">U</kbd>, đá <kbd class="k">Num2</kbd>/<kbd class="k">I</kbd>, Chiêu 1 <kbd class="p">Num0</kbd>/<kbd class="p">P</kbd>, Chiêu 2 <kbd class="k">Num4</kbd>/<kbd class="k">[</kbd>, nộ <kbd class="x">Num3</kbd>/<kbd class="x">O</kbd>.</p>
-          <p>Chơi điện thoại có sẵn cần gạt ảo và đủ 5 nút bấm trên màn hình.</p>
+          <p><strong>Trên điện thoại:</strong> dùng cần gạt 8 hướng bên trái và 3 nút <strong>Đấm · Đá · Nộ</strong> bên phải (không có nút spam chiêu sẵn — xoay cần <code>↓→</code> + Đấm ra Chiêu 1, xoay <code>↓←</code> + Đấm ra Chiêu 2, gạt <code>→→</code> + Đá để Đá bay!).</p>
         </div>
         <div class="how-moves" id="moves">
           <div class="mv-row"><span>Combo đấm móc (mỗi võ sĩ có tầm, giáp &amp; hiệu ứng riêng!)</span><div class="mv-keys"><kbd class="p">J</kbd><kbd class="p">J</kbd><kbd class="p">J</kbd></div></div>
@@ -263,17 +263,22 @@
     <!-- Tournament Bracket Strip -->
     <div id="tourBanner" class="tour-banner hidden"></div>
 
-    <!-- Mobile Touch Controls -->
-    <div id="pad" class="touch-pad" aria-hidden="true">
-      <div id="stick" class="pad-stick">
-        <div id="nub" class="pad-nub"></div>
-      </div>
-      <div class="pad-btns">
-        <button type="button" class="pad-btn pad-p" data-k="p">J<small>ĐẤM</small></button>
-        <button type="button" class="pad-btn pad-k" data-k="k">K<small>ĐÁ</small></button>
-        <button type="button" class="pad-btn pad-sp" data-k="sp">H<small>CHIÊU 1</small></button>
-        <button type="button" class="pad-btn pad-sp2" data-k="sp2">E<small>CHIÊU 2</small></button>
-        <button type="button" class="pad-btn pad-x" data-k="x">L<small>NỘ</small></button>
+    <!-- Mobile Touch Controls (Arcade Stick + Đấm / Đá / Nộ only — phải vuốt đúng hướng để ra chiêu!) -->
+    <div id="pad" class="touch-pad">
+      <div id="padHint" class="pad-hint">↓→ ĐẤM: Chiêu 1 · ↓← ĐẤM: Chiêu 2 · →→ ĐÁ: Đá bay</div>
+      <div class="pad-row">
+        <div id="stick" class="pad-stick">
+          <span class="stick-dir dir-u">▲</span>
+          <span class="stick-dir dir-d">▼</span>
+          <span class="stick-dir dir-l">◀</span>
+          <span class="stick-dir dir-r">▶</span>
+          <div id="nub" class="pad-nub"></div>
+        </div>
+        <div class="pad-btns">
+          <button type="button" class="pad-btn pad-x" id="padUlt" data-k="x">NỘ<small>ĐẦY CÂY</small></button>
+          <button type="button" class="pad-btn pad-p" data-k="p">ĐẤM<small>J</small></button>
+          <button type="button" class="pad-btn pad-k" data-k="k">ĐÁ<small>K</small></button>
+        </div>
       </div>
     </div>
 

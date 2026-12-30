@@ -1190,19 +1190,57 @@ window.GAME.Renderer = (function () {
     var scale = Math.min(W / C.VIEW_W, H / C.VIEW_H);
     var offX = (W - C.VIEW_W * scale) * 0.5;
     var offY = (H - C.VIEW_H * scale) * 0.5;
+    var isPortrait = H > W * 1.05;
+    var stageTop = 0;
+    var stageH = H;
+
+    if (isPortrait) {
+      // Màn hình điện thoại dọc: đóng khung sân đấu lớn đẹp ở nửa trên, khớp nền đường & thoáng bảng điều khiển phía dưới!
+      stageTop = Math.round(H * 0.064);
+      stageH = Math.min(Math.round(H * 0.61), Math.round(C.VIEW_H * scale + H * 0.21));
+      offY = stageTop + stageH - Math.round(C.VIEW_H * scale);
+    }
 
     ctx.clearRect(0, 0, W, H);
 
     var shakeX = w.shake > 0 ? (Math.random() - 0.5) * w.shake * 1.5 : 0;
     var shakeY = w.shake > 0 ? (Math.random() - 0.5) * w.shake * 1.2 : 0;
+
+    if (isPortrait) {
+      // Nền console arcade tối phía sau & dưới sân đấu
+      var bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#0b1026');
+      bgGrad.addColorStop(0.6, '#131a3a');
+      bgGrad.addColorStop(1, '#090d1e');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
     ctx.save();
-    ctx.translate(shakeX, shakeY);
-    window.GAME.drawArena(ctx, w.arena, W, H, w.camX, w.frame);
+    if (isPortrait) {
+      ctx.beginPath();
+      ctx.rect(0, stageTop, W, stageH);
+      ctx.clip();
+      ctx.translate(shakeX, stageTop + shakeY);
+      window.GAME.drawArena(ctx, w.arena, W, stageH, w.camX, w.frame);
+    } else {
+      ctx.translate(shakeX, shakeY);
+      window.GAME.drawArena(ctx, w.arena, W, H, w.camX, w.frame);
+    }
     if (w.dark > 0) {
       ctx.fillStyle = 'rgba(8, 10, 26, 0.64)';
-      ctx.fillRect(-20, -20, W + 40, H + 40);
+      ctx.fillRect(-20, -20, W + 40, stageH + 40);
     }
     ctx.restore();
+
+    if (isPortrait) {
+      // Viền ngăn khung sân đấu phong cách comic cực gọn
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, stageTop - 4, W, 5);
+      ctx.fillRect(0, stageTop + stageH, W, 6);
+      ctx.fillStyle = '#ffd21f';
+      ctx.fillRect(0, stageTop + stageH + 4, W, 3);
+    }
 
     ctx.save();
     ctx.translate(offX + shakeX, offY + shakeY);
@@ -1313,8 +1351,10 @@ window.GAME.Renderer = (function () {
     drawStrokeText(ctx, f0.owner.toUpperCase() + ' · ' + f0.char.name.toUpperCase(), 16, 48, 12, '#fff8e4', INK, 4, 'left');
     drawStrokeText(ctx, f1.char.name.toUpperCase() + ' · ' + f1.owner.toUpperCase(), C.VIEW_W - 16, 48, 12, '#fff8e4', INK, 4, 'right');
 
-    // Hiện nhanh gợi ý 2 chiêu riêng phía trên thanh Nộ (cách thoáng không đụng chữ NỘ!)
-    drawStrokeText(ctx, 'H: ' + f0.char.spName + '  |  E: ' + (f0.char.sp2Name || 'Chiêu 2'), 16, C.VIEW_H - 50, 9, '#fff8e4', INK, 3.2, 'left');
+    // Hiện gợi ý phím tắt PC (trên điện thoại đã có dải hướng dẫn vuốt riêng phía trên cần gạt!)
+    if (!(window.GAME.isTouch && window.GAME.isTouch())) {
+      drawStrokeText(ctx, 'H: ' + f0.char.spName + '  |  E: ' + (f0.char.sp2Name || 'Chiêu 2'), 16, C.VIEW_H - 50, 9, '#fff8e4', INK, 3.2, 'left');
+    }
 
     if (w.mode !== 'boss' && w.mode !== 'train') {
       for (var r = 0; r < C.ROUNDS_TO_WIN; r++) {

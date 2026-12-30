@@ -73,7 +73,8 @@ window.GAME.Engine = (function () {
       jumpBuf: 0,
       tapDir: 0,
       tapTimer: 0,
-      fkReady: 0
+      fkReady: 0,
+      motionReady: null
     };
   }
 
@@ -210,54 +211,48 @@ window.GAME.Engine = (function () {
     return m;
   }
 
-  // QCF (↓→) hoặc vuốt trái-phải (←→) -> SP1
-  function hasSpecialMotion(F) {
+  // Nhận diện chuẩn xác tổ hợp hướng gần nhất từ lịch sử dirHist:
+  // - 'sp': QCF (↓ -> ↘/→) hoặc vuốt ngược-xuôi (← -> →)
+  // - 'sp2': QCB (↓ -> ↙/←)
+  function detectHistMotion(F) {
     var h = F.dirHist;
     var n = h.length;
-    if (n < 2) return false;
+    if (n < 2) return null;
     var win = Math.min(n, cfg().WIN_QCF);
     var start = n - win;
 
+    var lastQcf = -1;
+    var lastQcb = -1;
     var sawDown = -1;
     for (var i = start; i < n; i++) {
-      if (h[i].d) { sawDown = i; break; }
-    }
-    if (sawDown >= 0) {
-      for (var j = sawDown; j < n; j++) {
-        if (h[j].f) return true;
+      if (h[i].d) sawDown = i;
+      if (sawDown >= 0) {
+        if (h[i].f) lastQcf = i;
+        if (h[i].b) lastQcb = i;
       }
     }
 
-    var startBF = Math.max(0, n - 20);
+    if (lastQcf >= 0 || lastQcb >= 0) {
+      if (lastQcf > lastQcb) return 'sp';
+      if (lastQcb > lastQcf) return 'sp2';
+      return h[n - 1].b ? 'sp2' : 'sp';
+    }
+
+    // Vuốt nhanh Lùi -> Tới (← -> →) trong 22 frame gần nhất -> SP1
+    var startBF = Math.max(0, n - 22);
     var sawBack = -1;
     for (var b = startBF; b < n; b++) {
-      if (h[b].b) { sawBack = b; break; }
+      if (h[b].b && !h[b].f) sawBack = b;
+      if (sawBack >= 0 && h[b].f && !h[b].b) return 'sp';
     }
-    if (sawBack >= 0) {
-      for (var f = sawBack + 1; f < n; f++) {
-        if (h[f].f) return true;
-      }
-    }
-    return false;
+    return null;
   }
 
-  // QCB (↓←) -> SP2
-  function hasBackSpecialMotion(F) {
-    var h = F.dirHist;
-    var n = h.length;
-    if (n < 2) return false;
-    var win = Math.min(n, cfg().WIN_QCF);
-    var start = n - win;
-    var sawDown = -1;
-    for (var i = start; i < n; i++) {
-      if (h[i].d) { sawDown = i; break; }
-    }
-    if (sawDown >= 0) {
-      for (var j = sawDown; j < n; j++) {
-        if (h[j].b) return true;
-      }
-    }
-    return false;
+  function detectMotion(F) {
+    var histMot = detectHistMotion(F);
+    if (histMot) return histMot;
+    if (F.motionReady && F.motionReady.ttl > 0) return F.motionReady.kind;
+    return null;
   }
 
   function parseInput(F, O, raw) {
@@ -282,16 +277,37 @@ window.GAME.Engine = (function () {
     var backEdge = refDir === 1 ? edge.l : edge.r;
 
     F.dirHist.push({ d: !!raw.d, f: fwd, b: back, u: !!raw.u });
-    if (F.dirHist.length > 32) F.dirHist.shift();
+    if (F.dirHist.length > 52) F.dirHist.shift();
 
+    // Ghi log hiển thị nút bấm chuẩn (kể cả khi xoay mượt từ ↘ -> → hoặc ↙ -> ← trên cần gạt!)
     if (edge.d && fwd) logInput(F, '↘');
     else if (edge.d && back) logInput(F, '↙');
     else if (edge.d) logInput(F, '↓');
     else if (fwdEdge && raw.d) logInput(F, '↘');
     else if (backEdge && raw.d) logInput(F, '↙');
-    else if (fwdEdge) logInput(F, '→');
-    else if (backEdge) logInput(F, '←');
+    else if (fwdEdge || (!raw.d && F.prev.d && fwd)) logInput(F, '→');
+    else if (backEdge || (!raw.d && F.prev.d && back)) logInput(F, '←');
     else if (edge.u) logInput(F, '↑');
+
+    // Khóa bộ nhớ chiêu (Motion Armed) trong 42 frame (~0.7s) khi hoàn tất xoay ↓→ hoặc ↓←
+    if (F.motionReady) {
+      F.motionReady.ttl--;
+      if (F.motionReady.ttl <= 0) F.motionReady = null;
+    }
+    var prevFwd = refDir === 1 ? !!F.prev.r : !!F.prev.l;
+    var prevBack = refDir === 1 ? !!F.prev.l : !!F.prev.r;
+    if (raw.d && !fwd && !back) {
+      // Giữ thẳng xuống ↓ -> giữ đòn móc ngược / quét giò, không lẫn chiêu cũ
+      if (F.motionReady && F.motionReady.ttl < 36) F.motionReady = null;
+    } else {
+      var liveMot = detectHistMotion(F);
+      if (liveMot === 'sp' && fwd) F.motionReady = { kind: 'sp', ttl: 42 };
+      else if (liveMot === 'sp2' && back) F.motionReady = { kind: 'sp2', ttl: 42 };
+      else if (F.motionReady && !fwd && !back && (prevFwd || prevBack)) {
+        // Khi vừa nhả cần gạt sau khi xoay đúng hướng -> giữ trọn cửa sổ 36 frame (~0.6s) để kịp bấm ĐẤM!
+        F.motionReady.ttl = Math.max(F.motionReady.ttl, 36);
+      }
+    }
 
     if (F.tapTimer > 0) F.tapTimer--;
     else F.tapDir = 0;
@@ -338,28 +354,33 @@ window.GAME.Engine = (function () {
       logInput(F, 'H·SP1');
     } else {
       if (edge.p) {
-        if (hasSpecialMotion(F) && F.y === 0) {
+        var motP = F.y === 0 ? detectMotion(F) : null;
+        if (motP === 'sp') {
           pushAct('sp');
           F.dirHist = [];
-          logInput(F, 'SP1!');
-        } else if (hasBackSpecialMotion(F) && F.y === 0) {
+          F.motionReady = null;
+          logInput(F, '↓→J!');
+        } else if (motP === 'sp2') {
           pushAct('sp2');
           F.dirHist = [];
-          logInput(F, 'SP2!');
+          F.motionReady = null;
+          logInput(F, '↓←J!');
         } else {
           pushAct('p');
           logInput(F, 'J');
         }
       }
       if (edge.k) {
+        var motK = F.y === 0 ? detectMotion(F) : null;
         if ((F.fkReady > 0 || F.st === 'dashF') && F.y === 0) {
           pushAct('fk');
           F.fkReady = 0;
           logInput(F, '→→K');
-        } else if ((hasSpecialMotion(F) || hasBackSpecialMotion(F)) && F.y === 0 && !raw.d) {
+        } else if (motK && !raw.d) {
           pushAct('sp2');
           F.dirHist = [];
-          logInput(F, 'SP2!');
+          F.motionReady = null;
+          logInput(F, '↓→K!');
         } else {
           pushAct('k');
           logInput(F, 'K');
