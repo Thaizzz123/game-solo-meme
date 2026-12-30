@@ -132,6 +132,10 @@
   function openOnlineLobby() {
     A.click();
     A.setListener(null);
+    if (!O) {
+      showNetToast('Không tải được module Online — vui lòng tải lại trang (Ctrl+F5)!');
+      return;
+    }
     O.close();
     state.mode = 'online';
     state.world = null;
@@ -602,16 +606,17 @@
   }
 
   function readP1Input() {
+    var allowArrows = (state.mode !== 'two');
     var out = {
-      l: !!keys['KeyA'] || touchIn.l || touchLatch.l,
-      r: !!keys['KeyD'] || touchIn.r || touchLatch.r,
-      u: !!keys['KeyW'] || touchIn.u || touchLatch.u,
-      d: !!keys['KeyS'] || touchIn.d || touchLatch.d,
-      p: !!keys['KeyJ'] || touchIn.p || touchLatch.p,
-      k: !!keys['KeyK'] || touchIn.k || touchLatch.k,
-      x: !!keys['KeyL'] || touchIn.x || touchLatch.x,
-      sp: !!keys['KeyH'],
-      sp2: !!keys['KeyE']
+      l: !!keys['KeyA'] || (allowArrows && !!keys['ArrowLeft']) || touchIn.l || touchLatch.l,
+      r: !!keys['KeyD'] || (allowArrows && !!keys['ArrowRight']) || touchIn.r || touchLatch.r,
+      u: !!keys['KeyW'] || (allowArrows && !!keys['ArrowUp']) || touchIn.u || touchLatch.u,
+      d: !!keys['KeyS'] || (allowArrows && !!keys['ArrowDown']) || touchIn.d || touchLatch.d,
+      p: !!keys['KeyJ'] || (allowArrows && (!!keys['Numpad1'] || !!keys['KeyU'])) || touchIn.p || touchLatch.p,
+      k: !!keys['KeyK'] || (allowArrows && (!!keys['Numpad2'] || !!keys['KeyI'])) || touchIn.k || touchLatch.k,
+      x: !!keys['KeyL'] || (allowArrows && (!!keys['Numpad3'] || !!keys['KeyO'])) || touchIn.x || touchLatch.x,
+      sp: !!keys['KeyH'] || (allowArrows && (!!keys['Numpad0'] || !!keys['KeyP'])),
+      sp2: !!keys['KeyE'] || (allowArrows && (!!keys['Numpad4'] || !!keys['BracketLeft']))
     };
     touchLatch.l = touchLatch.r = touchLatch.u = touchLatch.d = false;
     touchLatch.p = touchLatch.k = touchLatch.x = false;
@@ -619,7 +624,7 @@
   }
 
   function readP2Input() {
-    if (state.mode === 'online') return O.consumeRemoteInput();
+    if (state.mode === 'online') return O ? O.consumeRemoteInput() : null;
     if (state.mode !== 'two') return null;
     return {
       l: !!keys['ArrowLeft'], r: !!keys['ArrowRight'],
@@ -638,11 +643,11 @@
       r: !!keys['KeyD'] || !!keys['ArrowRight'] || touchIn.r || touchLatch.r,
       u: !!keys['KeyW'] || !!keys['ArrowUp'] || touchIn.u || touchLatch.u,
       d: !!keys['KeyS'] || !!keys['ArrowDown'] || touchIn.d || touchLatch.d,
-      p: !!keys['KeyJ'] || touchIn.p || touchLatch.p,
-      k: !!keys['KeyK'] || touchIn.k || touchLatch.k,
-      x: !!keys['KeyL'] || touchIn.x || touchLatch.x,
-      sp: !!keys['KeyH'],
-      sp2: !!keys['KeyE']
+      p: !!keys['KeyJ'] || !!keys['Numpad1'] || !!keys['KeyU'] || touchIn.p || touchLatch.p,
+      k: !!keys['KeyK'] || !!keys['Numpad2'] || !!keys['KeyI'] || touchIn.k || touchLatch.k,
+      x: !!keys['KeyL'] || !!keys['Numpad3'] || !!keys['KeyO'] || touchIn.x || touchLatch.x,
+      sp: !!keys['KeyH'] || !!keys['Numpad0'] || !!keys['KeyP'],
+      sp2: !!keys['KeyE'] || !!keys['Numpad4'] || !!keys['BracketLeft']
     };
     touchLatch.l = touchLatch.r = touchLatch.u = touchLatch.d = false;
     touchLatch.p = touchLatch.k = touchLatch.x = false;
@@ -796,9 +801,9 @@
   // ==================== 5. CẢM ỨNG ARCADE 8 HƯỚNG + 3 NÚT ĐẤM / ĐÁ / NỘ ====================
   function setupTouchControls() {
     var forceTouch = (window.location.search || '').indexOf('touch=1') >= 0;
-    var hasTouch = forceTouch || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
-                   (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-                   (window.innerWidth <= 820 && window.innerHeight > window.innerWidth);
+    var coarsePtr = !!(window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches));
+    var narrowPortrait = (window.innerWidth <= 820 && window.innerHeight > window.innerWidth);
+    var hasTouch = forceTouch || coarsePtr || narrowPortrait;
     if (hasTouch) {
       document.body.classList.add('touch');
       if ($('pad')) $('pad').setAttribute('aria-hidden', 'false');
@@ -928,7 +933,7 @@
     });
     $('bBackInfo').addEventListener('click', function () { A.click(); setScreen('home'); });
     $('bBackOnline').addEventListener('click', function () {
-      A.click(); O.close(); setScreen('home');
+      A.click(); if (O) O.close(); setScreen('home');
     });
     $('bBackSel').addEventListener('click', function () {
       A.click();
@@ -1067,7 +1072,7 @@
       state.world = null; $('end').classList.add('hidden'); setScreen('home');
     });
 
-    window.addEventListener('beforeunload', function () { O.close(); });
+    window.addEventListener('beforeunload', function () { if (O) O.close(); });
 
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;

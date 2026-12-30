@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-s="home">
 
@@ -84,9 +84,9 @@
           <h2 class="sec-heading">CÁCH ĐÁNH</h2>
           <p>Đòn trước vừa trúng là bấm nối phím luôn để kéo combo. Đòn thường hủy sang chiêu riêng hoặc xả nộ được hết.</p>
           <p>Đấm trúng, ăn hành hay đứng đỡ đều lên thanh nộ. Đầy cây (100%) thì xả tuyệt chiêu, nộ còn dư giữ nguyên qua hiệp sau.</p>
-          <p><strong>Người 1:</strong> đi trái phải <kbd>A</kbd> <kbd>D</kbd>, nhảy <kbd>W</kbd>, ngồi <kbd>S</kbd>, đấm <kbd class="p">J</kbd>, đá <kbd class="k">K</kbd>, Chiêu 1 <kbd class="p">H</kbd>, Chiêu 2 <kbd class="k">E</kbd>, nộ <kbd class="x">L</kbd>.</p>
+          <p><strong>Chơi máy tính (Solo / Boss / Đấu Online):</strong> đi trái phải <kbd>A</kbd> <kbd>D</kbd> (hoặc <kbd>←</kbd> <kbd>→</kbd>), nhảy <kbd>W</kbd>/<kbd>↑</kbd>, ngồi <kbd>S</kbd>/<kbd>↓</kbd>, đấm <kbd class="p">J</kbd>, đá <kbd class="k">K</kbd>, Chiêu 1 <kbd class="p">H</kbd>, Chiêu 2 <kbd class="k">E</kbd>, nộ <kbd class="x">L</kbd>.</p>
           <p><strong>Người 2 (chế độ 2 người 1 phím):</strong> phím mũi tên <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>, đấm <kbd class="p">Num1</kbd>/<kbd class="p">U</kbd>, đá <kbd class="k">Num2</kbd>/<kbd class="k">I</kbd>, Chiêu 1 <kbd class="p">Num0</kbd>/<kbd class="p">P</kbd>, Chiêu 2 <kbd class="k">Num4</kbd>/<kbd class="k">[</kbd>, nộ <kbd class="x">Num3</kbd>/<kbd class="x">O</kbd>.</p>
-          <p><strong>Trên điện thoại:</strong> dùng cần gạt 8 hướng bên trái và 3 nút <strong>Đấm · Đá · Nộ</strong> bên phải (không có nút spam chiêu sẵn — xoay cần <code>↓→</code> + Đấm ra Chiêu 1, xoay <code>↓←</code> + Đấm ra Chiêu 2, gạt <code>→→</code> + Đá để Đá bay!).</p>
+          <p><strong>Trên điện thoại (đánh chéo được với cả máy tính &amp; điện thoại!):</strong> dùng cần gạt 8 hướng bên trái và 3 nút <strong>Đấm · Đá · Nộ</strong> bên phải (xoay cần <code>↓→</code> + Đấm ra Chiêu 1, xoay <code>↓←</code> + Đấm ra Chiêu 2, gạt <code>→→</code> + Đá để Đá bay!).</p>
         </div>
         <div class="how-moves" id="moves">
           <div class="mv-row"><span>Combo đấm móc (mỗi võ sĩ có tầm, giáp &amp; hiệu ứng riêng!)</span><div class="mv-keys"><kbd class="p">J</kbd><kbd class="p">J</kbd><kbd class="p">J</kbd></div></div>
@@ -247,15 +247,15 @@
   <!-- Thông báo nhanh kết nối Online -->
   <div id="netToast" class="net-toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- PeerJS (tải async nên offline vẫn chạy ngay 0ms) + Flat zero-build scripts (GitHub Pages) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
-  <script src="config.js"></script>
-  <script src="characters.js"></script>
-  <script src="arenas.js"></script>
-  <script src="audio.js"></script>
-  <script src="engine.js"></script>
-  <script src="renderer.js"></script>
-  <script src="online.js"></script>
-  <script src="app.js"></script>
+  <!-- PeerJS (CDN chính jsDelivr + dự phòng tự động trong online.js) + Flat zero-build scripts (GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" async></script>
+  <script src="config.js?v=5"></script>
+  <script src="characters.js?v=5"></script>
+  <script src="arenas.js?v=5"></script>
+  <script src="audio.js?v=5"></script>
+  <script src="engine.js?v=5"></script>
+  <script src="renderer.js?v=5"></script>
+  <script src="online.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

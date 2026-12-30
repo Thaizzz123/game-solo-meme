@@ -302,6 +302,9 @@ window.GAME.Online = (function () {
       return;
     }
     clearTimeout(joinTimeout);
+    if (pendingConn && pendingConn !== c) {
+      try { pendingConn.close(); } catch (e) {}
+    }
     pendingConn = null;
     conn = c;
     role = asRole;
@@ -380,12 +383,24 @@ window.GAME.Online = (function () {
     if (callbacks.onDisconnected) callbacks.onDisconnected(reason);
   }
 
+  var fallbackInjected = false;
+
+  function injectPeerFallback() {
+    if (fallbackInjected || typeof document === 'undefined') return;
+    fallbackInjected = true;
+    var sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    sc.async = true;
+    document.head.appendChild(sc);
+  }
+
   function waitForPeerLib(tries, onReady, onFail) {
     if (typeof window.Peer === 'function') { onReady(); return; }
+    if (tries === 12) injectPeerFallback();
     if (tries <= 0) { onFail(); return; }
     setTimeout(function () {
       if (!closing) waitForPeerLib(tries - 1, onReady, onFail);
-    }, 150);
+    }, 200);
   }
 
   function createPeerWithCode(code) {
@@ -395,7 +410,7 @@ window.GAME.Online = (function () {
 
     notifyStatus('wait', 'Đang khởi tạo phòng ' + myCode + '...');
 
-    waitForPeerLib(16, function () {
+    waitForPeerLib(25, function () {
       if (closing) return;
       loadIceServers(function (iceServers) {
       if (closing) return;
@@ -446,6 +461,12 @@ window.GAME.Online = (function () {
         var onOpen = function () { attachConnection(incoming, 'host'); };
         if (incoming.open) onOpen();
         else incoming.on('open', onOpen);
+      });
+
+      peer.on('disconnected', function () {
+        if (!closing && peer && !peer.destroyed) {
+          try { peer.reconnect(); } catch (e) {}
+        }
       });
 
       peer.on('error', function (err) {
