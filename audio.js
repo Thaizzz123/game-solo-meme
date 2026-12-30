@@ -7,6 +7,11 @@ window.GAME = window.GAME || {};
 window.GAME.Audio = (function () {
   var ctx = null;
   var muted = false;
+  var listener = null;
+
+  function emit(name) {
+    if (listener) listener(name);
+  }
 
   function ensure() {
     if (muted) return null;
@@ -66,33 +71,38 @@ window.GAME.Audio = (function () {
   return {
     isMuted: function () { return muted; },
     setMuted: function (v) { muted = !!v; },
+    setListener: function (fn) { listener = typeof fn === 'function' ? fn : null; },
     toggle: function () { muted = !muted; if (!muted) this.click(); return muted; },
     unlock: function () { ensure(); },
 
     click: function () { tone(520, 740, 0.055, 'triangle', 0.09); },
-    whoosh: function () { noise(0.08, 0.08, 1200); tone(320, 140, 0.07, 'sine', 0.05); },
-    hitLight: function () { noise(0.08, 0.20, 300); tone(210, 75, 0.09, 'square', 0.14); },
-    hitBig: function () { noise(0.16, 0.28, 180); tone(160, 44, 0.18, 'sawtooth', 0.18); tone(95, 38, 0.22, 'triangle', 0.16); },
-    block: function () { tone(420, 280, 0.07, 'triangle', 0.12); noise(0.05, 0.10, 1800); },
-    parry: function () { tone(880, 1320, 0.14, 'sine', 0.16); tone(1320, 1760, 0.18, 'triangle', 0.12, 0.05); },
-    jump: function () { tone(190, 420, 0.11, 'sine', 0.08); },
-    dash: function () { noise(0.10, 0.11, 900); tone(260, 520, 0.08, 'triangle', 0.06); },
-    shoot: function () { tone(620, 240, 0.12, 'sawtooth', 0.10); },
+    whoosh: function () { emit('whoosh'); noise(0.08, 0.08, 1200); tone(320, 140, 0.07, 'sine', 0.05); },
+    hitLight: function () { emit('hitLight'); noise(0.08, 0.20, 300); tone(210, 75, 0.09, 'square', 0.14); },
+    hitBig: function () { emit('hitBig'); noise(0.16, 0.28, 180); tone(160, 44, 0.18, 'sawtooth', 0.18); tone(95, 38, 0.22, 'triangle', 0.16); },
+    block: function () { emit('block'); tone(420, 280, 0.07, 'triangle', 0.12); noise(0.05, 0.10, 1800); },
+    parry: function () { emit('parry'); tone(880, 1320, 0.14, 'sine', 0.16); tone(1320, 1760, 0.18, 'triangle', 0.12, 0.05); },
+    jump: function () { emit('jump'); tone(190, 420, 0.11, 'sine', 0.08); },
+    dash: function () { emit('dash'); noise(0.10, 0.11, 900); tone(260, 520, 0.08, 'triangle', 0.06); },
+    shoot: function () { emit('shoot'); tone(620, 240, 0.12, 'sawtooth', 0.10); },
     ult: function () {
+      emit('ult');
       tone(180, 620, 0.28, 'sawtooth', 0.15);
       tone(360, 880, 0.34, 'triangle', 0.12, 0.08);
       noise(0.28, 0.15, 600);
     },
     ko: function () {
+      emit('ko');
       noise(0.35, 0.30, 120);
       tone(190, 42, 0.48, 'sawtooth', 0.22);
       tone(120, 30, 0.55, 'sine', 0.20, 0.06);
     },
     roundStart: function () {
+      emit('roundStart');
       tone(440, 440, 0.10, 'square', 0.10);
       tone(660, 660, 0.16, 'square', 0.12, 0.12);
     },
     victory: function () {
+      emit('victory');
       tone(523, 523, 0.12, 'square', 0.11, 0.00);
       tone(659, 659, 0.12, 'square', 0.11, 0.12);
       tone(784, 784, 0.14, 'square', 0.12, 0.24);

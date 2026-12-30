@@ -34,9 +34,10 @@
           <button type="button" id="bBoss" class="btn btn-gold btn-xl">ĐÁNH BOSS (LEO THÁP)</button>
 
           <div class="mode-grid">
+            <button type="button" id="bOnline" class="btn btn-online">Đấu Online 2 máy</button>
             <button type="button" id="bTwo" class="btn btn-cream">2 người 1 phím</button>
             <button type="button" id="bTrain" class="btn btn-cream">Tập combo</button>
-            <button type="button" id="bTour" class="btn btn-cream btn-span-2">Giải đấu 4 người</button>
+            <button type="button" id="bTour" class="btn btn-cream">Giải đấu 4 người</button>
           </div>
 
           <div class="nick-box">
@@ -100,6 +101,42 @@
           <div class="mv-row"><span>Lướt tới / Lùi né (Chill Guy bất tử gấp đôi + hồi máu)</span><div class="mv-keys"><kbd>→</kbd><kbd>→</kbd><span>/</span><kbd>←</kbd><kbd>←</kbd></div></div>
           <div class="mv-row"><span>Đỡ đòn (giữ lùi, hoặc ↓+lùi đỡ quét)</span><div class="mv-keys"><kbd>giữ ←</kbd></div></div>
           <div class="mv-row"><span>Xả tuyệt chiêu độc bản (hoặc bấm J+K)</span><div class="mv-keys"><kbd>đầy nộ</kbd><kbd class="x">L</kbd></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2B. ONLINE ROOM LOBBY ==================== -->
+  <section id="online" class="scr">
+    <header class="sel-header">
+      <button type="button" class="btn btn-cream btn-sm" id="bBackOnline">Quay lại</button>
+      <h2 class="sel-title">ĐẤU ONLINE · 2 MÁY</h2>
+      <div class="sel-mode-tag">BO3 · 3 VÁN THẮNG 2</div>
+    </header>
+
+    <div class="online-wrap">
+      <div class="online-card">
+        <div class="online-section">
+          <div class="online-label">MÃ PHÒNG CỦA BẠN (ĐANG MỞ SẴN)</div>
+          <div class="room-code-box" id="myRoomCode">------</div>
+          <div class="online-btn-row">
+            <button type="button" class="btn btn-gold btn-sm" id="bCopyCode">Sao chép mã</button>
+            <button type="button" class="btn btn-cream btn-sm" id="bNewCode">Đổi mã mới</button>
+          </div>
+          <div class="online-status" id="onlineStatus" data-state="wait">
+            <span class="status-dot"></span>
+            <span id="onlineStatusText">Đang khởi tạo phòng...</span>
+          </div>
+        </div>
+
+        <div class="online-divider"><span>HOẶC NHẬP MÃ PHÒNG BẠN BÈ</span></div>
+
+        <div class="online-section">
+          <div class="join-row">
+            <input id="roomCodeInput" type="text" maxlength="12" placeholder="VD: A7K9M2" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="button" class="btn btn-gold" id="bJoinRoom">Vào phòng</button>
+          </div>
+          <p class="online-hint">Ai nhập mã 6 ký tự của người kia trước sẽ tự vào phòng · Không cần đăng nhập · Không lưu lịch sử</p>
         </div>
       </div>
     </div>
@@ -207,13 +244,18 @@
     </div>
   </section>
 
-  <!-- Flat zero-build scripts (work on file:// AND GitHub Pages) -->
+  <!-- Thông báo nhanh kết nối Online -->
+  <div id="netToast" class="net-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- PeerJS (tải async nên offline vẫn chạy ngay 0ms) + Flat zero-build scripts (GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
   <script src="config.js"></script>
   <script src="characters.js"></script>
   <script src="arenas.js"></script>
   <script src="audio.js"></script>
   <script src="engine.js"></script>
   <script src="renderer.js"></script>
+  <script src="online.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

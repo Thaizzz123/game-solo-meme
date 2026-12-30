@@ -54,6 +54,41 @@ window.GAME.CONFIG = {
   WIN_FK: 26,
   WIN_DASH: 18,
 
+  // --- Đấu Online 2 máy (PeerJS ghép mã 6 ký tự + Metered.ca STUN/TURN xuyên 4G/NAT) ---
+  ONLINE: {
+    PEER_PREFIX: 'mdk1-',
+    METERED_API_URL: '',
+    // Máy chủ TURN Metered.ca (đã test xác thực sống đủ 4 cổng UDP/TCP 80 & 443 + TLS 443 xuyên 4G/5G/NAT gắt)
+    METERED_ICE_SERVERS: [
+      {
+        urls: 'turn:standard.relay.metered.ca:80',
+        username: '64b1e0bd9d3ece6a3cba9550',
+        credential: 'RxGuAM1nk7ZcXrB+'
+      },
+      {
+        urls: 'turn:standard.relay.metered.ca:80?transport=tcp',
+        username: '64b1e0bd9d3ece6a3cba9550',
+        credential: 'RxGuAM1nk7ZcXrB+'
+      },
+      {
+        urls: 'turn:standard.relay.metered.ca:443',
+        username: '64b1e0bd9d3ece6a3cba9550',
+        credential: 'RxGuAM1nk7ZcXrB+'
+      },
+      {
+        urls: 'turns:standard.relay.metered.ca:443?transport=tcp',
+        username: '64b1e0bd9d3ece6a3cba9550',
+        credential: 'RxGuAM1nk7ZcXrB+'
+      }
+    ],
+    // STUN mặc định (WebRTC luôn ưu tiên nối thẳng P2P trước -> tốn 0 MB TURN khi nối thẳng được)
+    DEFAULT_STUN: [
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      { urls: 'stun:standard.relay.metered.ca:80' },
+      { urls: 'stun:stun.l.google.com:19302' }
+    ]
+  },
+
   AI_LEVELS: [
     { name: 'Máy gà',  react: 24, aggro: 0.40, guard: 0.18, spRate: 0.14, ultRate: 0.35 },
     { name: 'Máy vừa', react: 12, aggro: 0.72, guard: 0.52, spRate: 0.30, ultRate: 0.68 },

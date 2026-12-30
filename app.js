@@ -7,6 +7,7 @@
   var R = G.Renderer;
   var E = G.Engine;
   var A = G.Audio;
+  var O = G.Online;
 
   var state = {
     screen: 'home',
@@ -27,7 +28,12 @@
     tourQueue: [],
     tourRound: 0,
     trainGuard: false,
-    trainBox: false
+    trainBox: false,
+    onlineReady: [false, false],
+    onlineRematch: [false, false],
+    onlinePeerNick: 'Đối thủ',
+    onlineSfx: [],
+    netToastTimer: 0
   };
 
   var keys = {};
@@ -63,6 +69,183 @@
     state.screen = s;
     document.body.setAttribute('data-s', s);
     if (s === 'fight') resizeFightCanvas();
+  }
+
+  function showNetToast(msg) {
+    var el = $('netToast');
+    if (!el) return;
+    clearTimeout(state.netToastTimer);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    state.netToastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3400);
+  }
+
+  function updateOnlineModeTag() {
+    if (state.mode !== 'online') return;
+    var info = O.getInfo();
+    var parts = ['PHÒNG ' + (info.code || '------')];
+    if (info.route) parts.push(info.route);
+    if (info.pingMs > 0) parts.push(info.pingMs + 'ms');
+    $('selModeTag').textContent = parts.join(' · ');
+  }
+
+  function returnOnlineToSelect() {
+    A.setListener(null);
+    state.world = null;
+    state.onlineReady = [false, false];
+    state.onlineRematch = [false, false];
+    $('end').classList.add('hidden');
+    refreshSelectUI();
+    updateOnlineModeTag();
+    setScreen('select');
+  }
+
+  function launchOnlineMatch() {
+    if (!O.isHost()) return;
+    var arenaId = state.arenaRandom ? G.ARENAS[Math.floor(Math.random() * G.ARENAS.length)].id : state.arena;
+    var n0 = getNick();
+    var n1 = state.onlinePeerNick || 'Đối thủ';
+    state.onlineReady = [false, false];
+    state.onlineRematch = [false, false];
+    O.send({
+      t: 'start',
+      c0: state.pick[0],
+      c1: state.pick[1],
+      arena: arenaId,
+      n0: n0,
+      n1: n1
+    });
+    startMatch({ c0: state.pick[0], c1: state.pick[1], arena: arenaId, n0: n0, n1: n1 });
+  }
+
+  function toggleOnlineReady() {
+    if (state.mode !== 'online' || !O.isConnected()) return;
+    var mySlot = O.isHost() ? 0 : 1;
+    state.onlineReady[mySlot] = !state.onlineReady[mySlot];
+    O.send({ t: 'ready', ready: state.onlineReady[mySlot] });
+    refreshSelectUI();
+    if (O.isHost() && state.onlineReady[0] && state.onlineReady[1]) {
+      launchOnlineMatch();
+    }
+  }
+
+  function openOnlineLobby() {
+    A.click();
+    A.setListener(null);
+    O.close();
+    state.mode = 'online';
+    state.world = null;
+    state.onlineReady = [false, false];
+    state.onlineRematch = [false, false];
+    $('end').classList.add('hidden');
+    $('roomCodeInput').value = '';
+    setScreen('online');
+
+    O.openLobby(getNick(), {
+      onCode: function (code) {
+        $('myRoomCode').textContent = code;
+      },
+      onStatus: function (kind, text) {
+        var box = $('onlineStatus');
+        if (box) box.dataset.state = kind;
+        var txt = $('onlineStatusText');
+        if (txt) txt.textContent = text;
+      },
+      onConnected: function (info) {
+        A.roundStart();
+        state.onlineReady = [false, false];
+        state.onlineRematch = [false, false];
+        state.onlinePeerNick = info.peerNick || 'Đối thủ';
+        O.send({
+          t: 'hello',
+          nick: getNick(),
+          pick: info.role === 'host' ? state.pick.slice() : null,
+          arena: info.role === 'host' ? state.arena : null,
+          arenaRandom: info.role === 'host' ? state.arenaRandom : false
+        });
+        openSelect('online');
+        showNetToast('Đã ghép phòng ' + info.code + ' thành công!');
+      },
+      onNetInfo: function () {
+        updateOnlineModeTag();
+      },
+      onMessage: function (msg) {
+        var peerSlot = O.isHost() ? 1 : 0;
+        if (msg.t === 'hello') {
+          if (msg.nick) state.onlinePeerNick = String(msg.nick).slice(0, 14) || 'Đối thủ';
+          if (O.isGuest()) {
+            if (Array.isArray(msg.pick) && msg.pick.length === 2) {
+              if (G.CHAR_MAP[msg.pick[0]]) state.pick[0] = msg.pick[0];
+              if (G.CHAR_MAP[msg.pick[1]]) state.pick[1] = msg.pick[1];
+            }
+            if (msg.arena) state.arena = msg.arena;
+            state.arenaRandom = !!msg.arenaRandom;
+          }
+          refreshSelectUI();
+          updateOnlineModeTag();
+        } else if (msg.t === 'pick') {
+          if (G.CHAR_MAP[msg.char]) {
+            state.pick[peerSlot] = msg.char;
+            state.onlineReady[peerSlot] = false;
+            refreshSelectUI();
+          }
+        } else if (msg.t === 'arena') {
+          if (msg.arena) state.arena = msg.arena;
+          state.arenaRandom = !!msg.rand;
+          refreshSelectUI();
+        } else if (msg.t === 'ready') {
+          state.onlineReady[peerSlot] = !!msg.ready;
+          refreshSelectUI();
+          if (O.isHost() && state.onlineReady[0] && state.onlineReady[1]) {
+            launchOnlineMatch();
+          }
+        } else if (msg.t === 'start') {
+          state.onlineReady = [false, false];
+          state.onlineRematch = [false, false];
+          state.pick[0] = msg.c0;
+          state.pick[1] = msg.c1;
+          state.arena = msg.arena;
+          startMatch({ c0: msg.c0, c1: msg.c1, arena: msg.arena, n0: msg.n0, n1: msg.n1 });
+        } else if (msg.t === 's') {
+          if (state.screen === 'fight' && state.world && O.isGuest()) {
+            O.applySnapshot(state.world, msg);
+            if (msg.sx && msg.sx.length) {
+              for (var si = 0; si < msg.sx.length; si++) {
+                var fn = A[msg.sx[si]];
+                if (typeof fn === 'function') fn.call(A);
+              }
+            }
+          }
+        } else if (msg.t === 'rematch') {
+          state.onlineRematch[peerSlot] = true;
+          if (!$('end').classList.contains('hidden')) {
+            var myS = O.isHost() ? 0 : 1;
+            $('bRematch').textContent = state.onlineRematch[myS] ? 'Đang bắt đầu...' : 'Tái đấu (Đối thủ đã sẵn sàng!)';
+          }
+          if (O.isHost() && state.onlineRematch[0] && state.onlineRematch[1]) {
+            launchOnlineMatch();
+          }
+        } else if (msg.t === 'toSelect') {
+          returnOnlineToSelect();
+        } else if (msg.t === 'leave') {
+          A.setListener(null);
+          O.close();
+          state.world = null;
+          $('end').classList.add('hidden');
+          showNetToast('Đối thủ đã rời phòng!');
+          openOnlineLobby();
+        }
+      },
+      onDisconnected: function (reason) {
+        A.setListener(null);
+        state.world = null;
+        $('end').classList.add('hidden');
+        showNetToast(reason || 'Mất kết nối phòng!');
+        if (state.mode === 'online' && state.screen !== 'home') {
+          openOnlineLobby();
+        }
+      }
+    });
   }
 
   // ==================== 1. TAB THÔNG TIN ====================
@@ -142,18 +325,20 @@
 
   // ==================== 2. CHỌN NHÂN VẬT & MAP ====================
   function openSelect(mode) {
-    A.click();
+    if (mode !== 'online') A.click();
     state.mode = mode;
-    state.activeSlot = 0;
+    state.activeSlot = (mode === 'online' && O.isGuest()) ? 1 : 0;
 
     var modeNames = {
       bot: 'SOLO VỚI MÁY',
       boss: 'ĐÁNH BOSS LEO THÁP',
       two: '2 NGƯỜI 1 PHÍM',
       train: 'TẬP COMBO',
-      tour: 'GIẢI ĐẤU 4 NGƯỜI'
+      tour: 'GIẢI ĐẤU 4 NGƯỜI',
+      online: 'ĐẤU ONLINE'
     };
     $('selModeTag').textContent = modeNames[mode] || 'SOLO';
+    if (mode === 'online') updateOnlineModeTag();
     $('diffSel').classList.toggle('hidden', mode !== 'bot' && mode !== 'tour');
 
     if (mode === 'boss') state.pick[1] = randomCharId(state.pick[0]);
@@ -195,8 +380,16 @@
       btn.appendChild(nameEl);
       btn.addEventListener('click', function () {
         A.click();
-        state.pick[state.activeSlot] = ch.id;
-        if (state.mode === 'two' && state.activeSlot === 0) state.activeSlot = 1;
+        if (state.mode === 'online') {
+          var mySlot = O.isHost() ? 0 : 1;
+          state.pick[mySlot] = ch.id;
+          state.onlineReady[mySlot] = false;
+          O.send({ t: 'pick', char: ch.id });
+          O.send({ t: 'ready', ready: false });
+        } else {
+          state.pick[state.activeSlot] = ch.id;
+          if (state.mode === 'two' && state.activeSlot === 0) state.activeSlot = 1;
+        }
         refreshSelectUI();
       });
       grid.appendChild(btn);
@@ -208,7 +401,16 @@
     rnd.innerHTML = '<div class="qmark">?</div><span class="tile-name">Random</span>';
     rnd.addEventListener('click', function () {
       A.click();
-      state.pick[state.activeSlot] = randomCharId(state.pick[1 - state.activeSlot]);
+      if (state.mode === 'online') {
+        var mySlot = O.isHost() ? 0 : 1;
+        var picked = randomCharId(state.pick[1 - mySlot]);
+        state.pick[mySlot] = picked;
+        state.onlineReady[mySlot] = false;
+        O.send({ t: 'pick', char: picked });
+        O.send({ t: 'ready', ready: false });
+      } else {
+        state.pick[state.activeSlot] = randomCharId(state.pick[1 - state.activeSlot]);
+      }
       refreshSelectUI();
     });
     grid.appendChild(rnd);
@@ -231,6 +433,7 @@
         A.click();
         state.arena = ar.id;
         state.arenaRandom = false;
+        if (state.mode === 'online') O.send({ t: 'arena', arena: state.arena, rand: false });
         refreshSelectUI();
       });
       mGrid.appendChild(btn);
@@ -245,6 +448,7 @@
       A.click();
       state.arenaRandom = true;
       state.arena = G.ARENAS[Math.floor(Math.random() * G.ARENAS.length)].id;
+      if (state.mode === 'online') O.send({ t: 'arena', arena: state.arena, rand: true });
       refreshSelectUI();
     });
     mGrid.appendChild(mRnd);
@@ -254,27 +458,47 @@
     var ch0 = G.CHAR_MAP[state.pick[0]] || G.CHARS[0];
     var ch1 = G.CHAR_MAP[state.pick[1]] || G.CHARS[1];
 
-    var p1Owner = state.mode === 'two' ? 'NGƯỜI 1' : getNick().toUpperCase();
-    var p2Owner = state.mode === 'two' ? 'NGƯỜI 2' :
+    var isOnline = state.mode === 'online';
+    var p1Owner = isOnline ? (O.isHost() ? getNick().toUpperCase() : state.onlinePeerNick.toUpperCase()) :
+                  (state.mode === 'two' ? 'NGƯỜI 1' : getNick().toUpperCase());
+    var p2Owner = isOnline ? (O.isGuest() ? getNick().toUpperCase() : state.onlinePeerNick.toUpperCase()) :
+                  (state.mode === 'two' ? 'NGƯỜI 2' :
                   (state.mode === 'boss' ? 'TRÙM ĐẦU TIÊN' :
                   (state.mode === 'train' ? 'BAO CÁT' :
-                  (state.mode === 'tour' ? 'ĐỐI THỦ BÁN KẾT' : 'MÁY')));
+                  (state.mode === 'tour' ? 'ĐỐI THỦ BÁN KẾT' : 'MÁY'))));
 
     $('owner0').textContent = p1Owner;
     $('owner1').textContent = p2Owner;
     $('char0').textContent = ch0.name;
     $('char1').textContent = ch1.name;
 
-    $('p0').classList.toggle('active', state.activeSlot === 0);
-    $('p1').classList.toggle('active', state.activeSlot === 1);
+    if (isOnline) {
+      var mySlot = O.isHost() ? 0 : 1;
+      var r0 = state.onlineReady[0], r1 = state.onlineReady[1];
+      $('p0').classList.toggle('active', mySlot === 0);
+      $('p1').classList.toggle('active', mySlot === 1);
+      $('pick0').textContent = r0 ? 'Đã sẵn sàng ✓' : (mySlot === 0 ? 'Đang chọn (Bạn)' : 'Đang chọn...');
+      $('pick0').className = 'btn btn-full ' + (r0 ? 'btn-online' : (mySlot === 0 ? 'btn-gold' : 'btn-cream'));
+      $('pick1').textContent = r1 ? 'Đã sẵn sàng ✓' : (mySlot === 1 ? 'Đang chọn (Bạn)' : 'Đang chọn...');
+      $('pick1').className = 'btn btn-full ' + (r1 ? 'btn-online' : (mySlot === 1 ? 'btn-gold' : 'btn-cream'));
 
-    $('pick0').textContent = state.activeSlot === 0 ? 'Đang chọn' : 'Đổi meme';
-    $('pick0').className = 'btn btn-full ' + (state.activeSlot === 0 ? 'btn-gold' : 'btn-cream');
-    $('pick1').textContent = state.activeSlot === 1 ? 'Đang chọn' : 'Đổi meme';
-    $('pick1').className = 'btn btn-full ' + (state.activeSlot === 1 ? 'btn-gold' : 'btn-cream');
+      var myReady = state.onlineReady[mySlot];
+      var peerReady = state.onlineReady[1 - mySlot];
+      $('bGo').textContent = myReady ? 'ĐÃ SẴN SÀNG ✓ (CHỜ ĐỐI THỦ)' : (peerReady ? 'CHIẾN LUÔN!' : 'SẴN SÀNG!');
+      $('bGo').className = 'btn btn-go ' + (myReady ? 'btn-cream' : 'btn-gold');
+    } else {
+      $('p0').classList.toggle('active', state.activeSlot === 0);
+      $('p1').classList.toggle('active', state.activeSlot === 1);
+      $('pick0').textContent = state.activeSlot === 0 ? 'Đang chọn' : 'Đổi meme';
+      $('pick0').className = 'btn btn-full ' + (state.activeSlot === 0 ? 'btn-gold' : 'btn-cream');
+      $('pick1').textContent = state.activeSlot === 1 ? 'Đang chọn' : 'Đổi meme';
+      $('pick1').className = 'btn btn-full ' + (state.activeSlot === 1 ? 'btn-gold' : 'btn-cream');
+      $('bGo').textContent = 'CHIẾN LUÔN!';
+      $('bGo').className = 'btn btn-gold btn-go';
+    }
 
-    var p1Tag = state.mode === 'two' ? 'P1' : 'BẠN';
-    var p2Tag = state.mode === 'two' ? 'P2' : (state.mode === 'boss' ? 'TRÙM' : (state.mode === 'train' ? 'CÁT' : 'MÁY'));
+    var p1Tag = (state.mode === 'two' || isOnline) ? 'P1' : 'BẠN';
+    var p2Tag = (state.mode === 'two' || isOnline) ? 'P2' : (state.mode === 'boss' ? 'TRÙM' : (state.mode === 'train' ? 'CÁT' : 'MÁY'));
 
     document.querySelectorAll('#charGrid .char-tile[data-cid]').forEach(function (tile) {
       var cid = tile.dataset.cid;
@@ -299,16 +523,29 @@
     A.unlock(); A.click();
     $('end').classList.add('hidden');
 
-    var arenaId = state.arenaRandom ? G.ARENAS[Math.floor(Math.random() * G.ARENAS.length)].id : state.arena;
+    var arenaId = opts.arena || (state.arenaRandom ? G.ARENAS[Math.floor(Math.random() * G.ARENAS.length)].id : state.arena);
     state.diff = parseInt($('diffSel').value || '1', 10);
 
     var c0 = opts.c0 || state.pick[0];
     var c1 = opts.c1 || state.pick[1];
-    var n0 = state.mode === 'two' ? 'Người 1' : getNick();
-    var n1 = state.mode === 'two' ? 'Người 2' :
+    var n0 = opts.n0 || (state.mode === 'two' ? 'Người 1' : getNick());
+    var n1 = opts.n1 || (state.mode === 'two' ? 'Người 2' :
              (state.mode === 'train' ? 'Bao cát' :
              (state.mode === 'boss' ? ('TRÙM ' + G.CHAR_MAP[c1].name.toUpperCase()) :
-             (state.mode === 'tour' ? (state.tourRound === 0 ? 'BÁN KẾT: ' + G.CHAR_MAP[c1].name : 'CHUNG KẾT: ' + G.CHAR_MAP[c1].name) : 'Máy')));
+             (state.mode === 'tour' ? (state.tourRound === 0 ? 'BÁN KẾT: ' + G.CHAR_MAP[c1].name : 'CHUNG KẾT: ' + G.CHAR_MAP[c1].name) : 'Máy'))));
+
+    if (state.mode === 'online') {
+      state.onlineRematch = [false, false];
+      state.onlineSfx = [];
+      O.resetRemoteInput();
+      if (O.isHost()) {
+        A.setListener(function (name) { state.onlineSfx.push(name); });
+      } else {
+        A.setListener(null);
+      }
+    } else {
+      A.setListener(null);
+    }
 
     if (!opts.keepProgress) {
       state.bossStreak = 0;
@@ -382,6 +619,7 @@
   }
 
   function readP2Input() {
+    if (state.mode === 'online') return O.consumeRemoteInput();
     if (state.mode !== 'two') return null;
     return {
       l: !!keys['ArrowLeft'], r: !!keys['ArrowRight'],
@@ -392,6 +630,23 @@
       sp: !!keys['Numpad0'] || !!keys['KeyP'],
       sp2: !!keys['Numpad4'] || !!keys['BracketLeft']
     };
+  }
+
+  function readGuestInput() {
+    var out = {
+      l: !!keys['KeyA'] || !!keys['ArrowLeft'] || touchIn.l || touchLatch.l,
+      r: !!keys['KeyD'] || !!keys['ArrowRight'] || touchIn.r || touchLatch.r,
+      u: !!keys['KeyW'] || !!keys['ArrowUp'] || touchIn.u || touchLatch.u,
+      d: !!keys['KeyS'] || !!keys['ArrowDown'] || touchIn.d || touchLatch.d,
+      p: !!keys['KeyJ'] || touchIn.p || touchLatch.p,
+      k: !!keys['KeyK'] || touchIn.k || touchLatch.k,
+      x: !!keys['KeyL'] || touchIn.x || touchLatch.x,
+      sp: !!keys['KeyH'],
+      sp2: !!keys['KeyE']
+    };
+    touchLatch.l = touchLatch.r = touchLatch.u = touchLatch.d = false;
+    touchLatch.p = touchLatch.k = touchLatch.x = false;
+    return out;
   }
 
   function showEndOverlay(w) {
@@ -440,30 +695,46 @@
     } else if (state.screen === 'select') {
       renderSelectPreviews();
     } else if (state.screen === 'fight' && state.world) {
-      var dt = Math.min(100, ts - state.lastTs);
-      state.lastTs = ts;
-      state.accum += dt;
-      var stepMs = 1000 / 60;
-      while (state.accum >= stepMs) {
-        if (state.world.phase !== 'over' && state.world.phase !== 'bossNext') {
-          E.step(state.world, readP1Input(), readP2Input());
+      if (state.mode === 'online' && O.isGuest()) {
+        if (state.world.phase !== 'over') {
+          O.sendInput(O.packInput(readGuestInput()));
         }
-        state.accum -= stepMs;
+        O.lerpWorld(state.world);
+        R.renderWorld($('c'), state.world);
+      } else {
+        var dt = Math.min(100, ts - state.lastTs);
+        state.lastTs = ts;
+        state.accum += dt;
+        var stepMs = 1000 / 60;
+        var prevPhase = state.world.phase;
+        var prevRound = state.world.round;
+        while (state.accum >= stepMs) {
+          if (state.world.phase !== 'over' && state.world.phase !== 'bossNext') {
+            E.step(state.world, readP1Input(), readP2Input());
+          }
+          state.accum -= stepMs;
+        }
+        if (state.mode === 'online' && O.isHost()) {
+          var forceSync = (state.world.phase !== prevPhase) || (state.world.round !== prevRound) || (state.world.phase === 'over');
+          if (O.sendSnapshot(state.world, state.onlineSfx, forceSync)) {
+            state.onlineSfx = [];
+          }
+        }
+        R.renderWorld($('c'), state.world);
       }
-      R.renderWorld($('c'), state.world);
 
-      // Cập nhật trạng thái nút NỘ & viền sáng cần gạt khi đã nạp đúng hướng chiêu (↓→ / ↓←)!
+      // Cập nhật trạng thái nút NỘ & viền sáng cần gạt (Khách đọc f[1], Chủ phòng/Offline đọc f[0])
       var ultBtn = $('padUlt');
       if (ultBtn && G.isTouch()) {
-        var f0 = state.world.f[0];
-        var rPct = Math.min(100, Math.floor((f0.rage / G.CONFIG.RAGE_MAX) * 100));
+        var myFighter = (state.mode === 'online' && O.isGuest()) ? state.world.f[1] : state.world.f[0];
+        var rPct = Math.min(100, Math.floor((myFighter.rage / G.CONFIG.RAGE_MAX) * 100));
         var isFull = rPct >= 100;
         ultBtn.classList.toggle('ready', isFull);
         var sm = ultBtn.querySelector('small');
         if (sm) sm.textContent = isFull ? 'XẢ NGAY!' : (rPct + '%');
         var stEl = $('stick');
         if (stEl) {
-          var mr = f0.motionReady && f0.motionReady.ttl > 0 ? f0.motionReady.kind : '';
+          var mr = myFighter.motionReady && myFighter.motionReady.ttl > 0 ? myFighter.motionReady.kind : '';
           stEl.classList.toggle('armed-sp1', mr === 'sp');
           stEl.classList.toggle('armed-sp2', mr === 'sp2');
         }
@@ -656,24 +927,88 @@
       b.addEventListener('click', function () { openInfoTab(b.dataset.tab); });
     });
     $('bBackInfo').addEventListener('click', function () { A.click(); setScreen('home'); });
-    $('bBackSel').addEventListener('click', function () { A.click(); setScreen('home'); });
+    $('bBackOnline').addEventListener('click', function () {
+      A.click(); O.close(); setScreen('home');
+    });
+    $('bBackSel').addEventListener('click', function () {
+      A.click();
+      if (state.mode === 'online') {
+        O.send({ t: 'leave' });
+        O.close();
+      }
+      setScreen('home');
+    });
 
     $('bBot').addEventListener('click', function () { openSelect('bot'); });
     $('bBoss').addEventListener('click', function () { openSelect('boss'); });
+    $('bOnline').addEventListener('click', function () { openOnlineLobby(); });
     $('bTwo').addEventListener('click', function () { openSelect('two'); });
     $('bTrain').addEventListener('click', function () { openSelect('train'); });
     $('bTour').addEventListener('click', function () { openSelect('tour'); });
+
+    $('bCopyCode').addEventListener('click', function () {
+      A.click();
+      var code = ($('myRoomCode').textContent || '').trim();
+      if (!code || code === '------') return;
+      var done = function () { showNetToast('Đã sao chép mã phòng: ' + code); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done).catch(done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove(); done();
+      }
+    });
+    $('bNewCode').addEventListener('click', function () {
+      A.click();
+      O.regenerateCode();
+    });
+    $('roomCodeInput').addEventListener('input', function () {
+      var clean = O.normalizeCode(this.value);
+      if (this.value !== clean) this.value = clean;
+    });
+    $('roomCodeInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('bJoinRoom').click();
+      }
+    });
+    $('bJoinRoom').addEventListener('click', function () {
+      A.click();
+      var clean = O.normalizeCode($('roomCodeInput').value);
+      $('roomCodeInput').value = clean;
+      O.joinRoom(clean);
+    });
 
     $('nick').addEventListener('input', function () {
       try { localStorage.setItem('mdk_nick_v1', $('nick').value); } catch (e) {}
     });
 
-    $('pick0').addEventListener('click', function () { A.click(); state.activeSlot = 0; refreshSelectUI(); });
-    $('pick1').addEventListener('click', function () { A.click(); state.activeSlot = 1; refreshSelectUI(); });
-    $('bGo').addEventListener('click', function () { startMatch(); });
+    $('pick0').addEventListener('click', function () {
+      A.click();
+      if (state.mode === 'online') { if (O.isHost()) toggleOnlineReady(); return; }
+      state.activeSlot = 0; refreshSelectUI();
+    });
+    $('pick1').addEventListener('click', function () {
+      A.click();
+      if (state.mode === 'online') { if (O.isGuest()) toggleOnlineReady(); return; }
+      state.activeSlot = 1; refreshSelectUI();
+    });
+    $('bGo').addEventListener('click', function () {
+      if (state.mode === 'online') { A.click(); toggleOnlineReady(); return; }
+      startMatch();
+    });
 
     $('bExit').addEventListener('click', function () {
-      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('select');
+      A.click();
+      if (state.mode === 'online') {
+        O.send({ t: 'toSelect' });
+        returnOnlineToSelect();
+        return;
+      }
+      A.setListener(null);
+      state.world = null; $('end').classList.add('hidden'); setScreen('select');
     });
     $('bMute').addEventListener('click', function () {
       var m = A.toggle();
@@ -696,17 +1031,43 @@
     });
 
     $('bRematch').addEventListener('click', function () {
+      if (state.mode === 'online') {
+        A.click();
+        var myS = O.isHost() ? 0 : 1;
+        state.onlineRematch[myS] = true;
+        O.send({ t: 'rematch' });
+        $('bRematch').textContent = state.onlineRematch[1 - myS] ? 'Đang bắt đầu...' : 'Chờ đối thủ tái đấu...';
+        if (O.isHost() && state.onlineRematch[0] && state.onlineRematch[1]) {
+          launchOnlineMatch();
+        }
+        return;
+      }
       if (state.mode === 'tour' && state.world && state.world.winner === 0 && state.tourRound === 0) {
         state.tourRound = 1;
         startMatch({ keepProgress: true, c0: state.pick[0], c1: state.tourQueue[1] });
       } else startMatch();
     });
     $('bChange').addEventListener('click', function () {
-      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('select');
+      A.click();
+      if (state.mode === 'online') {
+        O.send({ t: 'toSelect' });
+        returnOnlineToSelect();
+        return;
+      }
+      A.setListener(null);
+      state.world = null; $('end').classList.add('hidden'); setScreen('select');
     });
     $('bLobby').addEventListener('click', function () {
-      A.click(); state.world = null; $('end').classList.add('hidden'); setScreen('home');
+      A.click();
+      A.setListener(null);
+      if (state.mode === 'online') {
+        O.send({ t: 'leave' });
+        O.close();
+      }
+      state.world = null; $('end').classList.add('hidden'); setScreen('home');
     });
+
+    window.addEventListener('beforeunload', function () { O.close(); });
 
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;

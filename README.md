@@ -20,3 +20,8 @@ Tất cả file nằm **ngang hàng 100% (không thư mục con, không cần bu
 - **Lướt tới / Lùi né (bất tử ngắn):** Bấm `→ →` hoặc `← ←`.
 - **Xả 22 Tuyệt Chiêu Độc Bản:** Đầy 4 nấc Nộ (100%) bấm `L` (hoặc `J + K`).
 - **Trên điện thoại (dọc & ngang):** Chỉ hiển thị cần gạt 8 hướng + 3 nút **ĐẤM / ĐÁ / NỘ** (không có nút spam chiêu sẵn). Xoay cần `↓ →` + **ĐẤM** (hoặc `← →` + **ĐẤM**) ra Chiêu 1, xoay `↓ ←` + **ĐẤM** (hoặc `↓ →` + **ĐÁ**) ra Chiêu 2, gạt `→ →` + **ĐÁ** để Đá bay, và bấm **NỘ** khi đầy cây 100%!
+
+## Đấu Online 2 điện thoại (Mã phòng 6 ký tự + Metered.ca)
+- Bấm **Đấu Online (2 máy)** -> máy tự sinh mã phòng **6 ký tự (chữ IN HOA + số)** đang mở sẵn.
+- Một trong hai máy nhập mã 6 ký tự của máy kia (gõ chữ thường tự chuyển IN HOA) -> hai máy tự vào phòng chọn nhân vật & đấu **BO3 (3 ván thắng 2)**, không cần đăng nhập, không lưu lịch sử.
+- Để bật **TURN xuyên 4G/5G từ Metered.ca**, dán link API hoặc danh sách `iceServers` Metered.ca vào mục `ONLINE` trong `config.js`.
